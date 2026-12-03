@@ -21,4 +21,7 @@
 
 @interface SimServiceContext : NSObject
 
++ (instancetype)sharedServiceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error;
++ (instancetype)serviceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error;
+
 @end

@@ -333,6 +333,7 @@ set(_xcode_fix_dirs
 	src/private-frameworks/PackageKit
 	src/private-frameworks/PlugInKit
 	src/private-frameworks/DiskManagement
+	src/private-frameworks/CoreSimulator
 )
 
 # Resolve the Xcode path at *configure* time: the install target is typically run

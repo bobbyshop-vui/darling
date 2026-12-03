@@ -34,9 +34,18 @@
 + (instancetype)sharedServiceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error
 {
     if (error != nil) {
-        *error = [NSError errorWithDomain:NSOSStatusErrorDomain code:0 userInfo:nil];
+        *error = [NSError errorWithDomain: @"CoreSimulatorErrorDomain"
+                                     code: 1
+                                 userInfo: @{
+            NSLocalizedDescriptionKey: @"The iOS Simulator isn't available on Darling."
+        }];
     }
     return nil;
+}
+
++ (instancetype)serviceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error
+{
+    return [self sharedServiceContextForDeveloperDir: developerDir error: error];
 }
 
 @end
