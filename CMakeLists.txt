@@ -315,6 +315,7 @@ set(_xcode_fix_dirs
 	src/frameworks/ModelIO
 	src/frameworks/SecurityFoundation
 	src/frameworks/CoreImage
+	src/frameworks/Quartz
 	src/frameworks/AVFoundation
 	src/frameworks/Accelerate
 	src/frameworks/CoreVideo
