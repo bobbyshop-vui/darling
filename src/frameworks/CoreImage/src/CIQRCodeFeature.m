@@ -18,49 +18,15 @@
 */
 
 #import <CoreImage/CIQRCodeFeature.h>
-#import <CoreImage/CIFeature.h>
-#import <darling-stub-forwarding.h>
 
 @implementation CIQRCodeFeature
 
-- (NSString *)type {
-    return CIFeatureTypeQRCode;
-}
-
-- (CGPoint)topLeft {
-    return CGPointMake(0, 0);
-}
-
-- (CGPoint)topRight {
-    return CGPointMake(0, 0);
-}
-
-- (CGPoint)bottomLeft {
-    return CGPointMake(0, 0);
-}
-
-- (CGPoint)bottomRight {
-    return CGPointMake(0, 0);
-}
-
-- (NSString *)messageString {
-    return nil;
-}
-
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation {
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

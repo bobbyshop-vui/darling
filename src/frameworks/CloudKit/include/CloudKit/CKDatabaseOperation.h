@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,22 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CloudKit/CKDefines.h>
-#import <CloudKit/CKOperation.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
+@interface CKDatabaseOperation : NSObject
 
-@class CKDatabase;
-
-// An operation that works on one database of a container.
-@interface CKDatabaseOperation : CKOperation {
-@private
-    CKDatabase *_database;
-}
-
-// The database to run against; an operation added through a database gets that database.
-@property (nonatomic, strong, nullable) CKDatabase *database;
 @end
-
-NS_ASSUME_NONNULL_END

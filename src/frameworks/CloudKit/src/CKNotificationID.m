@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,52 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
 #import <CloudKit/CKNotificationID.h>
 
 @implementation CKNotificationID
 
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)initWithCoder:(NSCoder *)coder
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if ((self = [super init]))
-        _UUID = [[coder decodeObjectOfClass:[NSString class] forKey:@"UUID"] copy];
-    return self;
-}
-
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [coder encodeObject:_UUID forKey:@"UUID"];
-}
-
-- (id)copyWithZone:(NSZone *)zone
-{
-    // Immutable.
-    return self;
-}
-
-- (BOOL)isEqual:(id)object
-{
-    if (self == object)
-        return YES;
-    if (![object isKindOfClass:[CKNotificationID class]])
-        return NO;
-    NSString *other = ((CKNotificationID *)object)->_UUID;
-    return _UUID == other || [_UUID isEqual:other];
-}
-
-- (NSUInteger)hash
-{
-    return _UUID.hash;
-}
-
-- (NSString *)description
-{
-    return [NSString stringWithFormat:@"<%@: %p; UUID=%@>", [self class], self, _UUID];
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

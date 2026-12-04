@@ -21,19 +21,14 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSDictionary.h>
-#import <Foundation/NSSet.h>
 #include <CoreFoundation/CFBag.h>
 #include <FSEvents/FSEvents.h>
 #include <dispatch/dispatch.h>
 
-// Returns the next event ID of the counter shared by all streams.
-extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden")));
-
 @interface FSEventsImpl : NSObject
 {
 	NSArray<NSString*>* _pathsToWatch;
-	NSMutableDictionary<NSNumber*, NSString*>* _wdMap;
-	NSSet<NSNumber*>* _rootWds;
+	NSDictionary<NSNumber*, NSString*>* _wdMap;
 
 	FSEventStreamCreateFlags _flags;
 	FSEventStreamContext _context;
@@ -45,11 +40,6 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 	int _fd;
 	FSEventStreamEventId _lastEventID;
 	bool _running;
-	CFTimeInterval _latency;
-	bool _deliveryArmed;
-	CFAbsoluteTime _lastDelivery;
-	bool _invalidated;
-	int _runLoopSignalled;
 
 	NSMutableArray* _pathArray;
 	FSEventStreamEventFlags* _flagArray;
@@ -57,7 +47,6 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 }
 
 -(instancetype)initWithPaths:(NSArray*)pathsToWatch
-					latency:(CFTimeInterval)latency
 						flags:(FSEventStreamCreateFlags)flags
 					context:(FSEventStreamContext*)context
 					callback:(FSEventStreamCallback)callback;
@@ -72,10 +61,7 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 -(void)start;
 -(void)stop;
 -(FSEventStreamEventId)lastEventID;
--(FSEventStreamEventId)flushPendingEvents;
--(NSString*)copyStreamDescription;
--(void)_readEvents;
--(void)_performFromRunLoop;
+-(void)_doCallback;
 
 @end
 

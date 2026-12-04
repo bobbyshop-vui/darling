@@ -19,6 +19,7 @@ add_framework(AddressBook
 
     SOURCES
         src/AddressBook.m
+        src/XcodeLazySymbols.m
         src/ABAPIAdapter.m
         src/ABAbstractGroupEntriesFactory.m
         src/ABAbstractGroupListAction.m
@@ -311,7 +312,6 @@ add_framework(AddressBook
         src/ABTemplatePreferencesSaving.m
         src/ABRectObject.m
         src/ABRecord.m
-        src/ABMultiValue.m
         src/ABPackedImage.m
         src/ABMutablePackedImage.m
         src/ABImportRecordFactory.m

@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,24 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKAcceptSharesOperation.h>
 
 @implementation CKAcceptSharesOperation
 
-@synthesize shareMetadatas = _shareMetadatas;
-@synthesize perShareCompletionBlock = _perShareCompletionBlock;
-@synthesize acceptSharesCompletionBlock = _acceptSharesCompletionBlock;
-
-- (instancetype)initWithShareMetadatas:(NSArray<CKShareMetadata *> *)shareMetadatas
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _shareMetadatas = [shareMetadatas copy];
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (void)_performWithError:(NSError *)error
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if (_acceptSharesCompletionBlock)
-        _acceptSharesCompletionBlock(error);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
+
 @end

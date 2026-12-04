@@ -19,16 +19,6 @@
 
 #include <Foundation/Foundation.h>
 
-@class OSAScript, OSAScriptElement;
-
-@interface OSAScriptParser : NSObject {
-    OSAScript *_script;
-    OSAScriptElement *_element;
-}
-
-+ (instancetype)parserWithScript:(OSAScript *)script;
-
-- (BOOL)parse;
-@property (readonly) OSAScriptElement *element;
+@interface OSAScriptParser : NSObject
 
 @end

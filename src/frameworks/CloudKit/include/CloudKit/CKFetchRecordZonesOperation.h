@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,27 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CloudKit/CKDefines.h>
-#import <CloudKit/CKDatabaseOperation.h>
-#import <CloudKit/CKRecordZone.h>
-#import <CloudKit/CKRecordZoneID.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
+@interface CKFetchRecordZonesOperation : NSObject
 
-// Fetches record zones by ID, or all of them.
-@interface CKFetchRecordZonesOperation : CKDatabaseOperation {
-@private
-    NSArray<CKRecordZoneID *> *_recordZoneIDs;
-    void (^_fetchRecordZonesCompletionBlock)(NSDictionary<CKRecordZoneID *, CKRecordZone *> * _Nullable recordZonesByZoneID, NSError * _Nullable operationError);
-}
-
-- (instancetype)initWithRecordZoneIDs:(NSArray<CKRecordZoneID *> *)zoneIDs;
-+ (instancetype)fetchAllRecordZonesOperation NS_SWIFT_NAME(fetchAllRecordZonesOperation());
-
-// nil for the operation that fetches all zones.
-@property (nonatomic, copy, nullable) NSArray<CKRecordZoneID *> *recordZoneIDs;
-@property (nonatomic, copy, nullable) void (^fetchRecordZonesCompletionBlock)(NSDictionary<CKRecordZoneID *, CKRecordZone *> * _Nullable recordZonesByZoneID, NSError * _Nullable operationError);
 @end
-
-NS_ASSUME_NONNULL_END

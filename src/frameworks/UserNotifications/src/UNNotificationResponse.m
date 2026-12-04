@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2021 Lubos Dolezel
- Copyright (C) 2026 Darling developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -20,56 +19,16 @@
 
 #import <UserNotifications/UNNotificationResponse.h>
 
-NSString *const UNNotificationDefaultActionIdentifier = @"com.apple.UNNotificationDefaultActionIdentifier";
-NSString *const UNNotificationDismissActionIdentifier = @"com.apple.UNNotificationDismissActionIdentifier";
-
 @implementation UNNotificationResponse
 
-@synthesize notification = _notification;
-@synthesize actionIdentifier = _actionIdentifier;
-
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-+ (instancetype)responseWithNotification:(UNNotification *)notification actionIdentifier:(NSString *)actionIdentifier
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    UNNotificationResponse *response = [[[self alloc] init] autorelease];
-    response->_notification = [notification copy];
-    response->_actionIdentifier = [actionIdentifier copy];
-    return response;
-}
-
-- (void)dealloc
-{
-    [_notification release];
-    [_actionIdentifier release];
-    [super dealloc];
-}
-
-- (id)copyWithZone:(NSZone *)zone
-{
-    UNNotificationResponse *copy = [[[self class] allocWithZone:zone] init];
-    copy->_notification = [self.notification copyWithZone:zone];
-    copy->_actionIdentifier = [self.actionIdentifier copyWithZone:zone];
-    return copy;
-}
-
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [coder encodeObject:_notification forKey:@"notification"];
-    [coder encodeObject:_actionIdentifier forKey:@"actionIdentifier"];
-}
-
-- (instancetype)initWithCoder:(NSCoder *)coder
-{
-    self = [super init];
-    if (self) {
-        _notification = [[coder decodeObjectOfClass:[UNNotification class] forKey:@"notification"] copy];
-        _actionIdentifier = [[coder decodeObjectOfClass:[NSString class] forKey:@"actionIdentifier"] copy];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

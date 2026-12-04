@@ -17,14 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <AppKit/NSView.h>
+#include <Foundation/Foundation.h>
 
-@protocol IKCameraDeviceViewDelegate;
-
-@interface IKCameraDeviceView : NSView {
-    id<IKCameraDeviceViewDelegate> _delegate;
-}
-
-@property (assign) id<IKCameraDeviceViewDelegate> delegate;
+@interface IKCameraDeviceView : NSObject
 
 @end

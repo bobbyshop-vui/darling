@@ -17,33 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <AVFoundation/AVQueuedSampleBufferRendering.h>
-#import <CoreMedia/CMSync.h>
+#include <Foundation/Foundation.h>
 
-@interface AVSampleBufferRenderSynchronizer : NSObject {
-@private
-    id _internal;
-}
-
-@property (nonatomic, readonly) CMTimebaseRef timebase;
-@property (nonatomic) float rate;
-- (CMTime)currentTime;
-- (void)setRate:(float)rate time:(CMTime)time;
-- (void)setRate:(float)rate time:(CMTime)time atHostTime:(CMTime)hostTime;
-@property (nonatomic) BOOL delaysRateChangeUntilHasSufficientMediaData;
-
-@property (nonatomic, readonly) NSArray<id<AVQueuedSampleBufferRendering>> *renderers;
-- (void)addRenderer:(id<AVQueuedSampleBufferRendering>)renderer;
-- (void)removeRenderer:(id<AVQueuedSampleBufferRendering>)renderer atTime:(CMTime)time
-     completionHandler:(void (^)(BOOL didRemoveRenderer))completionHandler;
-
-- (id)addPeriodicTimeObserverForInterval:(CMTime)interval queue:(dispatch_queue_t)queue
-                              usingBlock:(void (^)(CMTime time))block;
-- (id)addBoundaryTimeObserverForTimes:(NSArray<NSValue *> *)times queue:(dispatch_queue_t)queue
-                           usingBlock:(void (^)(void))block;
-- (void)removeTimeObserver:(id)observer;
+@interface AVSampleBufferRenderSynchronizer : NSObject
 
 @end
-
-extern NSNotificationName const AVSampleBufferRenderSynchronizerRateDidChangeNotification;

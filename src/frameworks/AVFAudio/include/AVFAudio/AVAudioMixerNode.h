@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2025-2026 Darling Developers
+ Copyright (C) 2025 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,20 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef AVFAUDIO_AVAUDIOMIXERNODE_H
-#define AVFAUDIO_AVAUDIOMIXERNODE_H
+#include <Foundation/Foundation.h>
 
-#import <AVFAudio/AVAudioNode.h>
-
-NS_ASSUME_NONNULL_BEGIN
-
-@interface AVAudioMixerNode : AVAudioNode
-
-@property (nonatomic) float outputVolume;
-@property (nonatomic, readonly) AVAudioNodeBus nextAvailableInputBus;
+@interface AVAudioMixerNode : NSObject
 
 @end
-
-NS_ASSUME_NONNULL_END
-
-#endif

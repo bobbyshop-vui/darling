@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioUnitTimePitch.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioUnitTimePitch
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

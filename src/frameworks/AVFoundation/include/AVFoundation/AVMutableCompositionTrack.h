@@ -17,32 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CoreGraphics/CGAffineTransform.h>
-#import <AVFoundation/AVCompositionTrack.h>
+#include <Foundation/Foundation.h>
 
-@interface AVMutableCompositionTrack : AVCompositionTrack {
-@private
-    CMTimeScale _naturalTimeScale;
-    NSString *_languageCode;
-    NSString *_extendedLanguageTag;
-    CGAffineTransform _preferredTransform;
-    float _preferredVolume;
-}
-
-@property (nonatomic) CMTimeScale naturalTimeScale;
-@property (nonatomic, copy) NSString *languageCode;
-@property (nonatomic, copy) NSString *extendedLanguageTag;
-@property (nonatomic) CGAffineTransform preferredTransform;
-@property (nonatomic) float preferredVolume;
-@property (nonatomic, copy) NSArray<AVCompositionTrackSegment *> *segments;
-
-- (BOOL)insertTimeRange:(CMTimeRange)timeRange
-                ofTrack:(AVAssetTrack *)track
-                 atTime:(CMTime)startTime
-                  error:(NSError **)outError;
-- (void)insertEmptyTimeRange:(CMTimeRange)timeRange;
-- (void)removeTimeRange:(CMTimeRange)timeRange;
-- (void)scaleTimeRange:(CMTimeRange)timeRange toDuration:(CMTime)duration;
+@interface AVMutableCompositionTrack : NSObject
 
 @end

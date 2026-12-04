@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioUnitVarispeed.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioUnitVarispeed
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

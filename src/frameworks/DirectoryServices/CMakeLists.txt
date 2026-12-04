@@ -18,12 +18,8 @@ add_framework(DirectoryService
     VERSION ${FRAMEWORK_VERSION}
 
     SOURCES
-        ${CMAKE_SOURCE_DIR}/src/external/OpenDirectory/DirectoryService/DirServices.c
-        ${CMAKE_SOURCE_DIR}/src/external/OpenDirectory/DirectoryService/DirServicesCustom.c
-        ${CMAKE_SOURCE_DIR}/src/external/OpenDirectory/DirectoryService/DirServicesUtils.c
+        src/DirectoryService.c
 
     DEPENDENCIES
         system
-        CoreFoundation
-        CFOpenDirectory
 )

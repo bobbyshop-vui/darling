@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,48 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchRecordZoneChangesOperation.h>
 
 @implementation CKFetchRecordZoneChangesOperation
 
-@synthesize recordZoneIDs = _recordZoneIDs;
-@synthesize configurationsByRecordZoneID = _configurationsByRecordZoneID;
-@synthesize optionsByRecordZoneID = _optionsByRecordZoneID;
-@synthesize fetchAllChanges = _fetchAllChanges;
-@synthesize recordChangedBlock = _recordChangedBlock;
-@synthesize recordWithIDWasDeletedBlock = _recordWithIDWasDeletedBlock;
-@synthesize recordZoneChangeTokensUpdatedBlock = _recordZoneChangeTokensUpdatedBlock;
-@synthesize recordZoneFetchCompletionBlock = _recordZoneFetchCompletionBlock;
-@synthesize fetchRecordZoneChangesCompletionBlock = _fetchRecordZoneChangesCompletionBlock;
-
-- (instancetype)init
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _fetchAllChanges = YES;
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)initWithRecordZoneIDs:(NSArray<CKRecordZoneID *> *)recordZoneIDs configurationsByRecordZoneID:(NSDictionary<CKRecordZoneID *, CKFetchRecordZoneChangesConfiguration *> *)configurationsByRecordZoneID
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if ((self = [self init])) {
-        _recordZoneIDs = [recordZoneIDs copy];
-        _configurationsByRecordZoneID = [configurationsByRecordZoneID copy];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (instancetype)initWithRecordZoneIDs:(NSArray<CKRecordZoneID *> *)recordZoneIDs optionsByRecordZoneID:(NSDictionary<CKRecordZoneID *, CKFetchRecordZoneChangesOptions *> *)optionsByRecordZoneID
-{
-    if ((self = [self init])) {
-        _recordZoneIDs = [recordZoneIDs copy];
-        _optionsByRecordZoneID = [optionsByRecordZoneID copy];
-    }
-    return self;
-}
-
-- (void)_performWithError:(NSError *)error
-{
-    if (_fetchRecordZoneChangesCompletionBlock)
-        _fetchRecordZoneChangesCompletionBlock(error);
-}
 @end

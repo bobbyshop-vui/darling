@@ -25,11 +25,9 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <zlib.h>
 #include <LaunchServices/UTType.h>
 
-#define DATABASE_VERSION 3
+#define DATABASE_VERSION 1
 
 static FMDatabase* g_database;
-// Every registration write must participate in the caller's transaction.
-#define LS_UPDATE(...) do { if (![g_database executeUpdate:__VA_ARGS__]) return NO; } while (0)
 extern dispatch_queue_t g_serverQueue;
 
 static void setupDBSchema(void);
@@ -64,7 +62,7 @@ static FSEventStreamRef g_eventStream;
 	[super dealloc];
 }
 
--(BOOL)processUTIs:(NSArray<NSDictionary<NSString*,id>*>*)utis
+-(void)processUTIs:(NSArray<NSDictionary<NSString*,id>*>*)utis
 {
 	NSNumber* ourBundleId = [NSNumber numberWithInt: _bundleId];
 	// Maintain a set of previously existing UTIs so that we know which ones need to be deleted
@@ -73,12 +71,9 @@ static FSEventStreamRef g_eventStream;
 	FMResultSet* rs = [g_database executeQuery:@"select type_identifier from uti where bundle = ?",
 		ourBundleId];
 
-	if (!rs) return NO;
-	NSError* queryError = nil;
-	while ([rs nextWithError:&queryError])
+	while ([rs next])
 		[previousUtis addObject: [rs stringForColumn: @"type_identifier"]];
 	[rs close];
-	if (queryError) return NO;
 
 	for (NSDictionary<NSString*,id>* uti in utis)
 	{
@@ -94,29 +89,23 @@ static FSEventStreamRef g_eventStream;
 
 		FMResultSet* rs = [g_database executeQuery:@"select id, description from uti where type_identifier = ? and bundle = ?",
 			typeId, ourBundleId];
-		if (!rs) return NO;
-		queryError = nil;
-		BOOL found = [rs nextWithError:&queryError];
-		if (queryError) { [rs close]; return NO; }
-		if (found)
+		if ([rs next])
 		{
 			// We already have this UTI record
 			utiId = [NSNumber numberWithInt: [rs intForColumn:@"id"]];
-			NSString* oldDesc = [[[rs stringForColumn:@"description"] retain] autorelease];
-			[rs close];
+			NSString* oldDesc = [rs stringForColumn:@"description"];
 
 			// Update the description text if it changed
 			if (![oldDesc isEqualToString: description])
 			{
-				LS_UPDATE(@"update uti set description = ? where id = ?", description, utiId);
+				[g_database executeUpdate:@"update uti set description = ? where id = ?", oldDesc, utiId];
 			}
 		}
 		else
 		{
-			[rs close];
 			// Insert a new UTI record
-			LS_UPDATE(@"insert into uti (type_identifier, description, bundle) values (?,?,?)",
-				typeId, description, ourBundleId);
+			[g_database executeUpdate:@"insert into uti (type_identifier, description, bundle) values (?,?,?)",
+				typeId, description, ourBundleId];
 			utiId = [NSNumber numberWithInt: [g_database lastInsertRowId]];
 		}
 		[rs close];
@@ -124,12 +113,13 @@ static FSEventStreamRef g_eventStream;
 		[previousUtis removeObject: typeId];
 
 		// Process UTTypeConformsTo
-		LS_UPDATE(@"delete from uti_conforms where uti = ?", utiId);
+		[g_database executeUpdate: @"delete from uti_conforms where uti = ?", utiId];
 
 		id conformsTo = uti[(NSString*) kUTTypeConformsToKey];
 		if ([conformsTo isKindOfClass: [NSString class]])
 		{
-			LS_UPDATE(@"insert into uti_conforms (uti, conforms_to) values (?,?)", utiId, conformsTo);
+			[g_database executeUpdate:@"insert into uti_conforms (uti, conforms_to) values (?,?)",
+				utiId, conformsTo];
 		}
 		else if ([conformsTo isKindOfClass: [NSArray class]])
 		{
@@ -137,16 +127,18 @@ static FSEventStreamRef g_eventStream;
 			{
 				if (![ct isKindOfClass: [NSString class]])
 					continue;
-				LS_UPDATE(@"insert into uti_conforms (uti, conforms_to) values (?,?)", utiId, ct);
+				[g_database executeUpdate:@"insert into uti_conforms (uti, conforms_to) values (?,?)",
+					utiId, ct];
 			}
 		}
 
 		// Process UTTypeIconFile / UTTypeIconFiles
-		LS_UPDATE(@"delete from uti_icon where uti = ?", utiId);
+		[g_database executeUpdate:@"delete from uti_icon where uti = ?", utiId];
 		NSString* icon = uti[(NSString*) kUTTypeIconFileKey];
 		if (icon != nil)
 		{
-			LS_UPDATE(@"insert into uti_icon (uti, file) values (?,?)", utiId, icon);
+			[g_database executeUpdate:@"insert into uti_icon (uti, file) values (?,?)",
+				utiId, icon];
 		}
 		NSArray<NSString*>* icons = uti[@"UTTypeIconFiles"];
 		if (icons != nil)
@@ -155,12 +147,13 @@ static FSEventStreamRef g_eventStream;
 			{
 				if (![icon isKindOfClass: [NSString class]])
 					continue;
-				LS_UPDATE(@"insert into uti_icon (uti, file) values (?,?)", utiId, icon);
+				[g_database executeUpdate:@"insert into uti_icon (uti, file) values (?,?)",
+					utiId, icon];
 			}
 		}
 
 		// Process UTTypeTagSpecification
-		LS_UPDATE(@"delete from uti_tag where uti = ?", utiId);
+		[g_database executeUpdate:@"delete from uti_tag where uti = ?", utiId];
 		NSDictionary<NSString*, id>* tags = uti[(NSString*) kUTTypeTagSpecificationKey];
 		if (tags != nil)
 		{
@@ -169,7 +162,8 @@ static FSEventStreamRef g_eventStream;
 				id tagValue = tags[tag];
 				if ([tagValue isKindOfClass: [NSString class]])
 				{
-					LS_UPDATE(@"insert into uti_tag (uti, tag, value) values (?,?,?)", utiId, tag, tagValue);
+					[g_database executeUpdate:@"insert into uti_tag (uti, tag, value) values (?,?,?)",
+						utiId, tag, tagValue];
 				}
 				else if ([tagValue isKindOfClass: [NSArray class]])
 				{
@@ -177,7 +171,8 @@ static FSEventStreamRef g_eventStream;
 					{
 						if (![value isKindOfClass: [NSString class]])
 							continue;
-						LS_UPDATE(@"insert into uti_tag (uti, tag, value) values (?,?,?)", utiId, tag, value);
+						[g_database executeUpdate:@"insert into uti_tag (uti, tag, value) values (?,?,?)",
+							utiId, tag, value];
 					}
 				}
 			}
@@ -186,13 +181,13 @@ static FSEventStreamRef g_eventStream;
 
 	for (NSString* deletedId in previousUtis)
 	{
-		LS_UPDATE(@"delete from uti where type_identifier = ? and bundle = ?", deletedId, ourBundleId);
+		[g_database executeUpdate:@"delete from uti where type_identifier = ? and bundle = ?",
+			deletedId, ourBundleId];
 	}
-	return YES;
 }
 
 // https://developer.apple.com/documentation/bundleresources/information_property_list/cfbundledocumenttypes?language=objc
--(BOOL)processFileAssociation:(NSDictionary*)dict
+-(void)processFileAssociation:(NSDictionary*)dict
 {
 	NSNumber* myId = [NSNumber numberWithInt: _bundleId];
 	NSNumber* appDocId;
@@ -202,10 +197,6 @@ static FSEventStreamRef g_eventStream;
 	NSString* role = dict[@"CFBundleTypeRole"];
 	NSString* rank = dict[@"LSHandlerRank"];
 	NSString* documentClass = dict[@"NSDocumentClass"];
-	// A document type distributed as a directory that is presented as a single file.
-	id typeIsPackage = dict[@"LSTypeIsPackage"];
-	NSNumber* isPackage = [NSNumber numberWithBool:
-		[typeIsPackage respondsToSelector: @selector(boolValue)] && [typeIsPackage boolValue]];
 
 	// TODO: exportable types?
 
@@ -214,8 +205,8 @@ static FSEventStreamRef g_eventStream;
 	if (!rank)
 		rank = @"Default";
 
-	LS_UPDATE(@"insert into app_doc (icon,name,role,rank,class,is_package,bundle) values (?,?,?,?,?,?,?)",
-		iconFile, displayName, role, rank, documentClass, isPackage, myId);
+	[g_database executeUpdate:@"insert into app_doc (icon,name,role,rank,class,bundle) values (?,?,?,?,?,?)",
+		iconFile, displayName, role, rank, documentClass, myId];
 	appDocId = [NSNumber numberWithInt: [g_database lastInsertRowId]];
 
 	NSArray<NSString*>* contentTypes = dict[@"LSItemContentTypes"];
@@ -226,12 +217,12 @@ static FSEventStreamRef g_eventStream;
 			if (![uti isKindOfClass: [NSString class]])
 				continue;
 
-			LS_UPDATE(@"insert into app_doc_uti (doc, uti) values (?,?)", appDocId, uti);
+			[g_database executeUpdate:@"insert into app_doc_uti (doc, uti) values (?,?)", appDocId, uti];
 		}
 	}
 	else
 	{
-		// Support for obsolete CFBundleTypeExtensions, CFBundleTypeOSTypes and CFBundleTypeMIMETypes
+		// Support for obsolete CFBundleTypeExtensions and CFBundleTypeMIMETypes
 		NSArray<NSString*>* extensions = dict[@"CFBundleTypeExtensions"];
 
 		if (extensions)
@@ -241,19 +232,7 @@ static FSEventStreamRef g_eventStream;
 				if (![extension isKindOfClass: [NSString class]])
 					continue;
 
-				LS_UPDATE(@"insert into app_doc_extension (doc, extension) values (?,?)", appDocId, extension);
-			}
-		}
-
-		NSArray<NSString*>* osTypes = dict[@"CFBundleTypeOSTypes"];
-		if (osTypes)
-		{
-			for (NSString* osType in osTypes)
-			{
-				if (![osType isKindOfClass: [NSString class]])
-					continue;
-
-				LS_UPDATE(@"insert into app_doc_ostype (doc, ostype) values (?,?)", appDocId, osType);
+				[g_database executeUpdate:@"insert into app_doc_extension (doc, extension) values (?,?)", appDocId, extension];
 			}
 		}
 
@@ -265,40 +244,38 @@ static FSEventStreamRef g_eventStream;
 				if (![mime isKindOfClass: [NSString class]])
 					continue;
 				
-				LS_UPDATE(@"insert into app_doc_mime (doc, mime) values (?,?)", appDocId, mime);
+				[g_database executeUpdate:@"insert into app_doc_mime (doc, mime) values (?,?)", appDocId, mime];
 			}
 		}
 	}
-	return YES;
 }
 
--(BOOL)processFileAssociations
+-(void)processFileAssociations
 {
 	NSDictionary<NSString*,id>* infoDict = (NSDictionary*) CFBundleGetInfoDictionary(_bundle);
 	NSNumber* myId = [NSNumber numberWithInt: _bundleId];
 
-	LS_UPDATE(@"delete from app_doc where bundle = ?", [NSNumber numberWithInt: _bundleId]);
+	[g_database executeUpdate:@"delete from app_doc where bundle = ?", [NSNumber numberWithInt: _bundleId]];
 
 	NSArray<NSDictionary*>* types = (NSArray*) infoDict[@"CFBundleDocumentTypes"];
 	if (types)
 	{
 		for (NSDictionary* type in types)
-			if (![self processFileAssociation: type]) return NO;
+			[self processFileAssociation: type];
 	}
 	if (infoDict[@"CFBundleTypeRole"] != nil)
 	{
-		if (![self processFileAssociation: infoDict]) return NO;
+		[self processFileAssociation: infoDict];
 	}
-	return YES;
 }
 
--(BOOL)processURLTypes
+-(void)processURLTypes
 {
 	NSDictionary* infoDict = (NSDictionary*) CFBundleGetInfoDictionary(_bundle);
 	NSArray<NSDictionary*>* urlTypes = (NSArray*) infoDict[@"CFBundleURLTypes"];
 	NSNumber* myId = [NSNumber numberWithInt: _bundleId];
 
-	LS_UPDATE(@"delete from bundle_url_type where bundle = ?", myId);
+	[g_database executeUpdate:@"delete from bundle_url_type where bundle = ?", myId];
 	if (urlTypes != nil)
 	{
 		for (NSDictionary<NSString*, id>* type in urlTypes)
@@ -312,37 +289,31 @@ static FSEventStreamRef g_eventStream;
 
 			NSArray<NSString*>* schemes = type[@"CFBundleURLSchemes"];
 
-			LS_UPDATE(@"insert into bundle_url_type (bundle, role, name, icon) values (?,?,?,?)",
-				myId, role, name, iconFile);
+			[g_database executeUpdate:@"insert into bundle_url_type (bundle, role, name, icon) values (?,?,?,?)",
+				myId, role, name, iconFile];
 
 			if (schemes)
 			{
 				NSNumber* typeId = [NSNumber numberWithInt:[g_database lastInsertRowId]];
 				
 				for (NSString* scheme in schemes)
-					LS_UPDATE(@"insert into bundle_url_type_scheme (type, scheme) values (?,?)", typeId, scheme);
+					[g_database executeUpdate:@"insert into bundle_url_type_scheme (type, scheme) values (?,?)", typeId, scheme];
 			}
 		}
 	}
-	return YES;
 }
 
--(BOOL)setupBundleID:(BOOL*)needsProcessing
+-(BOOL)setupBundleID
 {
 	NSURL* url = (NSURL*) CFBundleCopyBundleURL(_bundle);
-	NSString* path = [[[url path] retain] autorelease];
+	NSString* path = [url path];
 	NSDictionary* infoDict = (NSDictionary*) CFBundleGetInfoDictionary(_bundle);
 	const uint32_t newChecksum = [[infoDict description] crc32];
 
 	[url release];
 	FMResultSet* rs = [g_database executeQuery:@"select id, checksum from bundle where path = ?", path];
-	if (!rs) return NO;
-	NSError* queryError = nil;
-	BOOL found = [rs nextWithError:&queryError];
-	if (queryError) { [rs close]; return NO; }
-	_bundleId = 0;
-	*needsProcessing = YES;
-	if (found)
+
+	if ([rs next])
 	{
 		_bundleId = [rs intForColumn:@"id"];
 
@@ -352,8 +323,7 @@ static FSEventStreamRef g_eventStream;
 		{
 			NSLog(@"Bundle at '%@' hasn't changed\n", path);
 			[rs close];
-			*needsProcessing = NO;
-			return YES;
+			return FALSE;
 		}
 	}
 
@@ -377,8 +347,8 @@ static FSEventStreamRef g_eventStream;
 
 		NSLog(@"Registering new bundle at '%@', identifier '%@'\n", path, identifier);
 
-		LS_UPDATE(@"insert into bundle (path, bundle_id, checksum, package_type, creator, signature) values (?,?,?,?,?,?)",
-			path, identifier, [NSNumber numberWithInt:newChecksum], packageTypeStr, packageCreatorStr, bundleSignature);
+		[g_database executeUpdate:@"insert into bundle (path, bundle_id, checksum, package_type, creator, signature) values (?,?,?,?,?,?)",
+			path, identifier, [NSNumber numberWithInt:newChecksum], packageTypeStr, packageCreatorStr, bundleSignature];
 			
 		_bundleId = [g_database lastInsertRowId];
 	}
@@ -387,77 +357,38 @@ static FSEventStreamRef g_eventStream;
 		NSLog(@"Updating bundle at '%@'\n", path);
 
 		// We're in a transaction, so it's OK to set the new checksum now
-		// the identifier is part of the info dictionary too, and an update may have changed it
-		LS_UPDATE(@"update bundle set bundle_id = ?, checksum = ?, package_type = ?, creator = ?, signature = ? where id = ?",
-			(NSString*) CFBundleGetIdentifier(_bundle), [NSNumber numberWithInt:newChecksum], packageTypeStr, packageCreatorStr,
-			bundleSignature, [NSNumber numberWithInt: _bundleId]);
+		[g_database executeUpdate:@"update bundle set checksum = ?, package_type = ?, creator = ?, signature = ? where id = ?",
+			[NSNumber numberWithInt:newChecksum], packageTypeStr, packageCreatorStr,
+			bundleSignature, [NSNumber numberWithInt: _bundleId]];
 	}
 
 	return TRUE;
 }
 
--(BOOL)process
+-(void)process
 {
-	if (!g_database || ![g_database beginTransaction]) return NO;
-	BOOL committed = NO;
-	@try {
-		BOOL needsProcessing = NO;
-		if (![self setupBundleID:&needsProcessing]) return NO;
-		if (needsProcessing) {
-			NSDictionary* infoDict = (NSDictionary*) CFBundleGetInfoDictionary(_bundle);
-			// Imported declarations describe types the bundle uses but does not own. They are
-			// registered after its exported ones, and a type the bundle also exports keeps its
-			// exported declaration.
-			NSMutableArray* utis = [NSMutableArray array];
-			NSMutableSet<NSString*>* declared = [NSMutableSet set];
-			for (NSString* key in @[ (NSString*) kUTExportedTypeDeclarationsKey, (NSString*) kUTImportedTypeDeclarationsKey ])
-			{
-				id declarations = [infoDict objectForKey:key];
-				if (![declarations isKindOfClass: [NSArray class]])
-					continue;
-				for (id declaration in (NSArray*) declarations)
-				{
-					if (![declaration isKindOfClass: [NSDictionary class]])
-						continue;
-					id identifier = declaration[(NSString*) kUTTypeIdentifierKey];
-					if ([identifier isKindOfClass: [NSString class]])
-					{
-						if ([declared containsObject: [identifier lowercaseString]])
-							continue;
-						[declared addObject: [identifier lowercaseString]];
-					}
-					[utis addObject: declaration];
-				}
-			}
-			if (![self processUTIs:utis] || ![self processFileAssociations] || ![self processURLTypes])
-				return NO;
-		}
-		committed = [g_database commit];
-		return committed;
-	} @finally {
-		if (!committed) {
-			[g_database rollback];
-			_bundleId = 0;
-		}
-	}
-}
+	BOOL needsProcessing;
 
-+(BOOL)registerBundleAtPath:(NSString*)path
-{
-	if (![path length]) return NO;
-	NSURL* url = [NSURL fileURLWithPath:[path stringByStandardizingPath] isDirectory:YES];
-	CFBundleRef bundle = CFBundleCreate(NULL, (CFURLRef)url);
-	if (!bundle) return NO;
-	BOOL success = NO;
-	@try {
-		if (CFBundleGetIdentifier(bundle)) {
-			LSBundle* entry = [[[self alloc] initWithBundle:bundle] autorelease];
-			success = [entry process];
-		}
-	} @finally {
-		CFRelease(bundle);
+	[g_database beginTransaction];
+	needsProcessing = [self setupBundleID];
+
+	if (!needsProcessing)
+	{
+		[g_database rollback];
+		return;
 	}
-	return success;
+
+	NSDictionary<NSString*,id>* infoDict = (NSDictionary*) CFBundleGetInfoDictionary(_bundle);
+
+	NSArray<NSDictionary*>* utis = infoDict[(NSString*) kUTExportedTypeDeclarationsKey];
+	if (utis != nil)
+	{
+		[self processUTIs:utis];
+	}
+
+	[self processFileAssociations];
+	[self processURLTypes];
+	[g_database commit];
 }
 
 +(void)initialize
@@ -465,10 +396,6 @@ static FSEventStreamRef g_eventStream;
 	if (self == [LSBundle class])
 	{
 		MONITORED_DIRECTORIES = @[
-			// Declares the system's built-in types (CoreTypes.bundle). It comes first so that the system
-			// declarations are registered before, and preferred over, those of any application.
-			@"/System/Library/CoreServices",
-
 			// This path doesn't contain apps, but may still contain UTI definitions
 			@"/System/Library/Frameworks",
 
@@ -510,12 +437,7 @@ static FSEventStreamRef g_eventStream;
 		{
 			// CFBundle is not exactly clever and gives us CFBundles of empty directories
 			if (CFBundleGetIdentifier((CFBundleRef) bundle) == NULL)
-			{
-				// CFBundleCreateBundlesFromDirectory transfers ownership of
-				// each bundle as well as the array, including skipped entries.
-				CFRelease((CFBundleRef) bundle);
 				continue;
-			}
 
 			@autoreleasepool
 			{
@@ -539,10 +461,8 @@ static FSEventStreamRef g_eventStream;
 
 +(void)watchForBundles
 {
-	// File-level events: the callback looks for bundles' Info.plist files. Without the flag a stream reports
-	// only the directories that changed, with no item flags.
 	g_eventStream = FSEventStreamCreate(NULL, fsEventCallback, NULL, (CFArrayRef) MONITORED_DIRECTORIES,
-		kFSEventStreamEventIdSinceNow, 1, kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents);
+		kFSEventStreamEventIdSinceNow, 1, kFSEventStreamCreateFlagUseCFTypes);
 
 	FSEventStreamSetDispatchQueue(g_eventStream, g_serverQueue);
 	FSEventStreamStart(g_eventStream);
@@ -579,60 +499,6 @@ static void createDBSchema(void)
 	}
 }
 
-// Version 2 records LSTypeIsPackage of document types. Clearing the checksums makes the next
-// scan register every bundle again, which fills it in (and registers imported type declarations,
-// which version 1 skipped).
-static void upgradeDBSchemaTo2(void)
-{
-	char* errorMessage = NULL;
-
-	sqlite3_exec(g_database.sqliteHandle,
-		"BEGIN;"
-		"ALTER TABLE `app_doc` ADD COLUMN `is_package` INTEGER NOT NULL DEFAULT 0;"
-		"UPDATE `bundle` SET `checksum` = 0;"
-		"UPDATE `globals` SET `value` = '2' WHERE `key` = 'version';"
-		"COMMIT;",
-		NULL, NULL, &errorMessage);
-
-	if (errorMessage != NULL)
-	{
-		NSLog(@"launchservicesd: upgradeDBSchemaTo2 error: %s\n", errorMessage);
-		sqlite3_free(errorMessage);
-		sqlite3_exec(g_database.sqliteHandle, "ROLLBACK;", NULL, NULL, NULL);
-		exit(1);
-	}
-}
-
-// Version 3 records CFBundleTypeOSTypes of document types (Finder declares folders and volumes with
-// them). Clearing the checksums makes the next scan register every bundle again, which fills it in.
-static void upgradeDBSchemaTo3(void)
-{
-	char* errorMessage = NULL;
-
-	sqlite3_exec(g_database.sqliteHandle,
-		"BEGIN;"
-		"CREATE TABLE `app_doc_ostype` ("
-		"	`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
-		"	`doc` INTEGER,"
-		"	`ostype` TEXT,"
-		"	FOREIGN KEY(`doc`) REFERENCES `app_doc`(`id`) ON DELETE CASCADE"
-		");"
-		"CREATE INDEX `app_doc_ostype_doc_index` ON `app_doc_ostype`(`doc`);"
-		"CREATE INDEX `app_doc_ostype_index` ON `app_doc_ostype`(`ostype`);"
-		"UPDATE `bundle` SET `checksum` = 0;"
-		"UPDATE `globals` SET `value` = '3' WHERE `key` = 'version';"
-		"COMMIT;",
-		NULL, NULL, &errorMessage);
-
-	if (errorMessage != NULL)
-	{
-		NSLog(@"launchservicesd: upgradeDBSchemaTo3 error: %s\n", errorMessage);
-		sqlite3_free(errorMessage);
-		sqlite3_exec(g_database.sqliteHandle, "ROLLBACK;", NULL, NULL, NULL);
-		exit(1);
-	}
-}
-
 static void setupDBSchema(void)
 {
 	FMResultSet* rs = [g_database executeQuery:@"select value from `globals` where key = ?", @"version"];
@@ -642,16 +508,11 @@ static void setupDBSchema(void)
 	}
 	else
 	{
-		int version = [rs intForColumn: @"value"];
-		[rs close];
-		if (version < 2)
-			upgradeDBSchemaTo2();
-		if (version < 3)
-			upgradeDBSchemaTo3();
-		else if (version != DATABASE_VERSION)
+		if ([rs intForColumn: @"value"] != DATABASE_VERSION)
 		{
 			// TODO: This is where we'll do DB schema updates or possibly just delete everything and index from scratch
 		}
+		[rs close];
 	}
 }
 

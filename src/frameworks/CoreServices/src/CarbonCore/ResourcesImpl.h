@@ -24,7 +24,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <stdint.h>
 #include <vector>
-#include <memory>
 #include <list>
 #include <unordered_map>
 
@@ -49,9 +48,6 @@ public:
 		~ResourceData();
 
 		Handle getHandle();
-		// Fills the handle again if it was emptied (EmptyHandle) or made empty by SetResLoad(false)
-		void load();
-		void flipLoadedData();
 		void releaseHandle(bool freeMemory);
 		void dataChanged();
 private:

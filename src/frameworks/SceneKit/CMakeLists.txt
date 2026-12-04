@@ -13,7 +13,6 @@ generate_sdk_framework(SceneKit
 )
 
 add_framework(SceneKit
-	IOSSUPPORT_ALIAS
 	FAT
 	CURRENT_VERSION
 	VERSION ${FRAMEWORK_VERSION}
@@ -274,9 +273,6 @@ add_framework(SceneKit
 		src/MDLMaterial+SCNModelIO.m
 		src/NSString+SCNExtensions.m
 		src/SceneKit.m
-		src/SceneKitTypes.m
-		src/SCNSceneArchive.m
-		src/SCNSceneArchive+Objects.m
 
 	DEPENDENCIES
 		system

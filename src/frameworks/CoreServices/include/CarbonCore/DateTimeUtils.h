@@ -33,37 +33,15 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 extern "C" {
 #endif
 
-// seconds since the start of 1904, local time
-typedef SInt64 LongDateTime;
-
-OSErr UCConvertUTCDateTimeToCFAbsoluteTime(const UTCDateTime* in, CFAbsoluteTime* out);
+OSErr UCConvertUTCDateTimeToCFAbsoluteTime(const UTCDateTimePtr in, CFAbsoluteTime* out);
 OSErr UCConvertSecondsToCFAbsoluteTime(uint32_t seconds, CFAbsoluteTime* out);
-OSErr UCConvertLongDateTimeToCFAbsoluteTime(LongDateTime seconds, CFAbsoluteTime* out);
+OSErr UCConvertLongDateTimeToCFAbsoluteTime(int64_t seconds, CFAbsoluteTime* out);
 OSErr UCConvertCFAbsoluteTimeToUTCDateTime(CFAbsoluteTime in, UTCDateTimePtr out);
 OSErr UCConvertCFAbsoluteTimeToSeconds(CFAbsoluteTime in, uint32_t* out);
-OSErr UCConvertCFAbsoluteTimeToLongDateTime(CFAbsoluteTime in, LongDateTime* out);
+OSErr UCConvertCFAbsoluteTimeToLongDateTime(CFAbsoluteTime in, int64_t* out);
 
 // Seconds since 1.1.1904
 void GetDateTime(unsigned long* secs);
-
-#ifndef __LP64__
-// A date and time broken into fields; dayOfWeek is 1 for Sunday to 7 for Saturday.
-struct DateTimeRec {
-	short year;
-	short month;
-	short day;
-	short hour;
-	short minute;
-	short second;
-	short dayOfWeek;
-};
-typedef struct DateTimeRec DateTimeRec;
-
-OSErr ReadDateTime(unsigned long* time);
-void GetTime(DateTimeRec* d);
-void DateToSeconds(const DateTimeRec* d, unsigned long* secs);
-void SecondsToDate(unsigned long secs, DateTimeRec* d);
-#endif
 
 #ifdef __cplusplus
 }

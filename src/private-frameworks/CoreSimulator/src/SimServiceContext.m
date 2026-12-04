@@ -18,95 +18,34 @@
 */
 
 #import <CoreSimulator/SimServiceContext.h>
-#import <CoreSimulator/SimDeviceSet.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SimServiceContext
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
++ (instancetype)sharedServiceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (instancetype)sharedServiceContextForDeveloperDir:(NSString *)developerDir error:(NSError **)error
-{
-    (void)developerDir;
-    if (error != NULL) {
-        *error = nil;
+    if (error != nil) {
+        *error = [NSError errorWithDomain: @"CoreSimulatorErrorDomain"
+                                     code: 1
+                                 userInfo: @{
+            NSLocalizedDescriptionKey: @"The iOS Simulator isn't available on Darling."
+        }];
     }
-    static SimServiceContext *shared = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        shared = [[SimServiceContext alloc] init];
-    });
-    return shared;
+    return nil;
 }
 
-- (NSArray *)supportedDeviceTypes
++ (instancetype)serviceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error
 {
-    return @[];
-}
-
-- (NSArray *)supportedRuntimes
-{
-    return @[];
-}
-
-- (NSDictionary *)supportedDeviceTypesByIdentifier
-{
-    return @{};
-}
-
-- (NSDictionary *)supportedRuntimesByIdentifier
-{
-    return @{};
-}
-
-- (NSArray *)allDeviceSets
-{
-    return @[];
-}
-
-- (NSArray *)allDeviceSetsWithError:(NSError **)error
-{
-    if (error != NULL) {
-        *error = nil;
-    }
-    return @[];
-}
-
-- (SimDeviceSet *)defaultDeviceSetWithError:(NSError **)error
-{
-    if (error != NULL) {
-        *error = nil;
-    }
-    static SimDeviceSet *sharedSet = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        sharedSet = [[SimDeviceSet alloc] init];
-    });
-    return sharedSet;
-}
-
-- (SimDeviceSet *)deviceSetWithPath:(NSString *)setPath error:(NSError **)error
-{
-    (void)setPath;
-    return [self defaultDeviceSetWithError:error];
+    return [self sharedServiceContextForDeveloperDir: developerDir error: error];
 }
 
 @end

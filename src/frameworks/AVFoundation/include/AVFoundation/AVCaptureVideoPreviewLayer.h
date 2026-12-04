@@ -17,18 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <QuartzCore/CALayer.h>
-#import <AVFoundation/AVCaptureSession.h>
-#import <AVFoundation/AVCaptureConnection.h>
+#include <Foundation/Foundation.h>
 
-@interface AVCaptureVideoPreviewLayer : CALayer
-
-+ (instancetype)layerWithSession:(AVCaptureSession *)session;
-- (instancetype)initWithSession:(AVCaptureSession *)session;
-
-@property(nonatomic, retain) AVCaptureSession *session;
-@property(nonatomic, readonly) AVCaptureConnection *connection;
-@property(nonatomic, copy) NSString *videoGravity;
+@interface AVCaptureVideoPreviewLayer : NSObject
 
 @end

@@ -34,17 +34,18 @@ public:
 
 	void stop(/*void(^cbDone)()*/) override;
 protected:
-	void initialize();
 	virtual void start();
 	void transformSignedUnsigned(AudioBufferList* abl) const;
 protected:
 	AudioDeviceIOProc m_callback;
 	void* m_clientData;
-	pa_stream* m_stream = nullptr;
-	void(^m_cbDone)() = nullptr;
+	pa_stream* m_stream;
+	void(^m_cbDone)();
 	bool m_convertSignedUnsigned = false;
 
 	bool m_running = false;
+	std::mutex m_stopMutex;
 };
 
 #endif /* AUDIOHARDWARESTREAMPA_H */
+

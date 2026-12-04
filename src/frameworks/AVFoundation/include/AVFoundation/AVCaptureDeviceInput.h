@@ -18,13 +18,7 @@
 */
 
 #include <Foundation/Foundation.h>
-#import <AVFoundation/AVCaptureInput.h>
-#import <AVFoundation/AVCaptureDevice.h>
 
-@interface AVCaptureDeviceInput : AVCaptureInput
-
-+ (instancetype)deviceInputWithDevice:(AVCaptureDevice *)device error:(NSError **)error;
-
-@property(nonatomic, readonly) AVCaptureDevice *device;
+@interface AVCaptureDeviceInput : NSObject
 
 @end

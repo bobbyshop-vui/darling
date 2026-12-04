@@ -160,11 +160,7 @@ main(int argc, char *const *argv)
 		}
 	}
 
-	// Set by darlingserver when the container has no PID namespace of its own (the non-root mode), in
-	// which launchd is an ordinary child process and cannot be process 1.
-	bool no_pid_namespace = getenv("DARLING_NONROOT") != NULL && strcmp(getenv("DARLING_NONROOT"), "1") == 0;
-
-	if (getpid() != 1 && getppid() != 1 && !no_pid_namespace) {
+	if (getpid() != 1 && getppid() != 1) {
 		fprintf(stderr, "%s: This program is not meant to be run directly.\n", getprogname());
 		exit(EXIT_FAILURE);
 	}
@@ -464,15 +460,6 @@ pid1_magic_init(void)
 
 	_launchd_database_dir = LAUNCHD_DB_PREFIX "/com.apple.launchd";
 	_launchd_log_dir = LAUNCHD_LOG_PREFIX "/com.apple.launchd";
-
-#if DARLING
-	// macOS creates the database directory when the system is installed.
-	// A Darling prefix is created without an installer, and launchctl
-	// cannot open its job overrides database (and reports an error on every
-	// load) while the directory is missing.
-	(void)mkdir(LAUNCHD_DB_PREFIX, 0755);
-	(void)mkdir(_launchd_database_dir, 0755);
-#endif
 
 	(void)posix_assumes_zero(setsid());
 	(void)posix_assumes_zero(chdir("/"));

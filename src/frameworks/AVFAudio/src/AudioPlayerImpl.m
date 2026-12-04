@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AudioPlayerImpl.h>
-#import "AVFAudioStub.h"
 
 @implementation AudioPlayerImpl
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

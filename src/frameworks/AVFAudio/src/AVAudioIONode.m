@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2025-2026 Darling Developers
+ Copyright (C) 2025 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -21,14 +21,14 @@
 
 @implementation AVAudioIONode
 
-- (NSTimeInterval)presentationLatency
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-	return 0.01;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (AudioUnit)audioUnit
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-	return NULL;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2025-2026 Darling Developers
+ Copyright (C) 2025 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,37 +18,17 @@
 */
 
 #import <AVFAudio/AVAudioMixerNode.h>
-#import "AVAudioNodeInternal.h"
 
 @implementation AVAudioMixerNode
 
-- (instancetype)init
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-	if (!(self = [super init]))
-		return nil;
-	AVAudioNodeSetFormat(self, NO, 0, AVAudioDefaultStereoFormat(48000.0));
-	return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (float)outputVolume
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-	return [self volume];
-}
-
-- (void)setOutputVolume:(float)outputVolume
-{
-	[self setVolume:outputVolume];
-}
-
-- (AVAudioNodeBus)nextAvailableInputBus
-{
-	AVAudioNodeImpl *impl = AVAudioNodeGetImpl(self);
-	if (!impl)
-		return 0;
-	pthread_mutex_lock(&impl->lock);
-	AVAudioNodeBus bus = impl->nextInputBus++;
-	pthread_mutex_unlock(&impl->lock);
-	return bus;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

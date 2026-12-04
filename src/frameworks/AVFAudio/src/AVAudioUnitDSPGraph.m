@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioUnitDSPGraph.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioUnitDSPGraph
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

@@ -18,16 +18,7 @@
 */
 
 #include <Foundation/Foundation.h>
-#import <CoreImage/CIFilter.h>
 
-@class CIImage;
-@class CIVector;
-
-// The input parameters are instance variables named "input...", which is how CIFilter finds them.
-@interface CICrop : CIFilter {
-@private
-    CIImage *inputImage;
-    CIVector *inputRectangle;
-}
+@interface CICrop : NSObject
 
 @end

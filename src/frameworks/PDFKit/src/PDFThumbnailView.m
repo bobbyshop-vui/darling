@@ -20,32 +20,17 @@
 #import <PDFKit/PDFThumbnailView.h>
 #import <Foundation/NSRaise.h>
 #import <AppKit/NSColor.h>
-#import <darling-stub-forwarding.h>
-
-// The documentation gives no string value for this notification name; macOS 26.7.3 and 10.14.4 report
-// the symbol name (black-box observation). Test: tests/src/pdfkit_constants.m
-NSString * const PDFThumbnailViewDocumentEditedNotification = @"PDFThumbnailViewDocumentEditedNotification";
 
 @implementation PDFThumbnailView
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 - (void)setBackgroundColor:(NSColor *)color

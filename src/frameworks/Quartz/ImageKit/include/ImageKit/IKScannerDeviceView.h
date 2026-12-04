@@ -17,14 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <AppKit/NSView.h>
+#include <Foundation/Foundation.h>
 
-@protocol IKScannerDeviceViewDelegate;
-
-@interface IKScannerDeviceView : NSView {
-    id<IKScannerDeviceViewDelegate> _delegate;
-}
-
-@property (assign) id<IKScannerDeviceViewDelegate> delegate;
+@interface IKScannerDeviceView : NSObject
 
 @end

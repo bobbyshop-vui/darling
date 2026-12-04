@@ -17,8 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <OSAKit/OSATextStorage.h>
+#include <Foundation/Foundation.h>
 
-@interface OSAScriptTextStorage : OSATextStorage
+@interface OSAScriptTextStorage : NSObject
 
 @end

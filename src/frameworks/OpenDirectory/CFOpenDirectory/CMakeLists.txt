@@ -1,7 +1,6 @@
 project(CFOpenDirectory)
 
-# CFOpenDirectory is a subframework of OpenDirectory, and is added before it
-remove_sdk_framework(OpenDirectory)
+remove_sdk_framework(CFOpenDirectory)
 
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
@@ -26,10 +25,7 @@ add_framework(CFOpenDirectory
 
 	SOURCES
 		src/CFOpenDirectory.c
-		src/CFOpenDirectoryLocal.c
-		src/od_passwd_file.c
 		src/constants.c
-		src/legacy_errors.c
 
 	DEPENDENCIES
 		system

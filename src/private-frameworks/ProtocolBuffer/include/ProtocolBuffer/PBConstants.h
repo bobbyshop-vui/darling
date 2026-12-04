@@ -20,7 +20,7 @@
 #ifndef _PBCONSTANTS_H_
 #define _PBCONSTANTS_H_
 
-// the wire type of the end of a group
-#define TYPE_END_GROUP ((uint8_t)4)
+// not sure what the value is here
+#define TYPE_END_GROUP ((uint8_t)0xff)
 
 #endif // _PBCONSTANTS_H_

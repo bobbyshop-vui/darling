@@ -19,13 +19,6 @@
 
 #include <Foundation/Foundation.h>
 
-@class NSCollectionViewLayout;
-
-@interface _NSCollectionViewCore : NSObject <NSCoding> {
-    NSCollectionViewLayout *_layout;
-}
-
-- (NSCollectionViewLayout *)collectionViewLayout;
-
+@interface _NSCollectionViewCore : NSObject
 
 @end

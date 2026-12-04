@@ -22,7 +22,6 @@
 #define _OpenScripting_H_
 
 #import <Foundation/Foundation.h>
-#include <OpenScripting/ASRegistry.h>
 
 
 void* ASCopySourceAttributes(void);
@@ -150,9 +149,5 @@ void* _OSALoadExecuteURL(void);
 void* _OSALoadURL(void);
 void* _OSAStoreScriptDataToURL(void);
 void* _OSAStoreURL(void);
-
-// Applet Info.plist keys
-extern NSString* const OSAAppletShowStartupScreenKey;
-extern NSString* const OSAAppletStayOpenKey;
 
 #endif

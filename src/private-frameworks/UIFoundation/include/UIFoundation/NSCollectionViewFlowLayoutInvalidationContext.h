@@ -17,5 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Declared by AppKit, which owns the public interface and the instance variables.
-#import <AppKit/NSCollectionViewFlowLayout.h>
+#include <Foundation/Foundation.h>
+
+@interface NSCollectionViewFlowLayoutInvalidationContext : NSObject
+
+@end

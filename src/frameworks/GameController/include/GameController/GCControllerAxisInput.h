@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2019 Lubos Dolezel
- Copyright (C) 2026 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,27 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef _GCControllerAxisInput_H_
-#define _GCControllerAxisInput_H_
+#include <Foundation/Foundation.h>
 
-#import <Foundation/Foundation.h>
-#import <GameController/GCControllerElement.h>
-
-NS_ASSUME_NONNULL_BEGIN
-
-@class GCControllerAxisInput;
-
-typedef void (^GCControllerAxisValueChangedHandler)(GCControllerAxisInput *axis, float value);
-
-@interface GCControllerAxisInput : GCControllerElement
-
-@property (nonatomic, copy, nullable) GCControllerAxisValueChangedHandler valueChangedHandler;
-@property (nonatomic, readonly) float value;
-
-- (void)setValue:(float)value;
+@interface GCControllerAxisInput : NSObject
 
 @end
-
-NS_ASSUME_NONNULL_END
-
-#endif

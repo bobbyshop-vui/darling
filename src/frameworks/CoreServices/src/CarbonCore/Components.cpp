@@ -136,7 +136,7 @@ OSErr OpenAComponentResFile(Component aComponent, ResFileRefNum* resRef)
 
 static void stringToHandle(const std::string& str, Handle h)
 {
-	ReallocateHandle(h, str.length() + 1);
+	SetHandleSize(h, str.length() + 1);
 	Ptr p = *h;
 
 	p[0] = str.length();

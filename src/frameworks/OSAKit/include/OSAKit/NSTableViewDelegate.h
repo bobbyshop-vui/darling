@@ -17,5 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// AppKit defines this protocol.
-#import <AppKit/AppKit.h>
+#include <Foundation/Foundation.h>
+
+@protocol NSTableViewDelegate
+
+@end

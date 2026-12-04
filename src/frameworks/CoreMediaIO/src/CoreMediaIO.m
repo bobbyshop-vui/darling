@@ -21,7 +21,6 @@
 #include <CoreMediaIO/CoreMediaIO.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 
 static int verbose = 0;
 
@@ -504,85 +503,28 @@ void* CMIOObjectCreate(void)
     return NULL;
 }
 
-/* Darling has no CMIO device graph. The system-level screen capture device
-   property is still meaningful to callers: it is a general request to permit
-   screen capture devices, so it is tracked here and round-trips for every
-   caller rather than depending on a particular application. */
-static UInt32 allowScreenCaptureDevices = 0;
-
-static Boolean isAllowScreenCaptureProperty(CMIOObjectID objectID,
-                                            const CMIOObjectPropertyAddress *address)
+void* CMIOObjectGetPropertyData(void)
 {
-    return objectID == kCMIOObjectSystemObject && address != NULL &&
-           address->mSelector == kCMIOHardwarePropertyAllowScreenCaptureDevices &&
-           address->mScope == kCMIOObjectPropertyScopeGlobal &&
-           address->mElement == kCMIOObjectPropertyElementMain;
+    if (verbose) puts("STUB: CMIOObjectGetPropertyData called");
+    return NULL;
 }
 
-Boolean CMIOObjectHasProperty(CMIOObjectID objectID, const CMIOObjectPropertyAddress *address)
+void* CMIOObjectGetPropertyDataSize(void)
 {
-    return isAllowScreenCaptureProperty(objectID, address);
+    if (verbose) puts("STUB: CMIOObjectGetPropertyDataSize called");
+    return NULL;
 }
 
-OSStatus CMIOObjectIsPropertySettable(CMIOObjectID objectID,
-                                      const CMIOObjectPropertyAddress *address,
-                                      Boolean *isSettable)
+void* CMIOObjectHasProperty(void)
 {
-    if (isSettable == NULL)
-        return kCMIOHardwareIllegalOperationError;
-    *isSettable = 0;
-    if (!isAllowScreenCaptureProperty(objectID, address)) {
-        if (objectID != kCMIOObjectSystemObject)
-            return kCMIOHardwareBadObjectError;
-        return kCMIOHardwareUnknownPropertyError;
-    }
-    *isSettable = 1;
-    return noErr;
+    if (verbose) puts("STUB: CMIOObjectHasProperty called");
+    return NULL;
 }
 
-OSStatus CMIOObjectGetPropertyDataSize(CMIOObjectID objectID,
-                                       const CMIOObjectPropertyAddress *address,
-                                       UInt32 qualifierDataSize,
-                                       const void *qualifierData,
-                                       UInt32 *dataSize)
+void* CMIOObjectIsPropertySettable(void)
 {
-    if (dataSize == NULL)
-        return kCMIOHardwareIllegalOperationError;
-    *dataSize = 0;
-    if (qualifierDataSize != 0 && qualifierData == NULL)
-        return kCMIOHardwareBadPropertySizeError;
-    if (!isAllowScreenCaptureProperty(objectID, address)) {
-        if (objectID != kCMIOObjectSystemObject)
-            return kCMIOHardwareBadObjectError;
-        return kCMIOHardwareUnknownPropertyError;
-    }
-    *dataSize = sizeof(allowScreenCaptureDevices);
-    return noErr;
-}
-
-OSStatus CMIOObjectGetPropertyData(CMIOObjectID objectID,
-                                   const CMIOObjectPropertyAddress *address,
-                                   UInt32 qualifierDataSize,
-                                   const void *qualifierData,
-                                   UInt32 dataSize,
-                                   UInt32 *dataUsed,
-                                   void *data)
-{
-    if (dataUsed != NULL)
-        *dataUsed = 0;
-    if (qualifierDataSize != 0 && qualifierData == NULL)
-        return kCMIOHardwareBadPropertySizeError;
-    if (!isAllowScreenCaptureProperty(objectID, address)) {
-        if (objectID != kCMIOObjectSystemObject)
-            return kCMIOHardwareBadObjectError;
-        return kCMIOHardwareUnknownPropertyError;
-    }
-    if (data == NULL || dataSize < sizeof(allowScreenCaptureDevices))
-        return kCMIOHardwareBadPropertySizeError;
-    memcpy(data, &allowScreenCaptureDevices, sizeof(allowScreenCaptureDevices));
-    if (dataUsed != NULL)
-        *dataUsed = sizeof(allowScreenCaptureDevices);
-    return noErr;
+    if (verbose) puts("STUB: CMIOObjectIsPropertySettable called");
+    return NULL;
 }
 
 void* CMIOObjectPropertiesChanged(void)
@@ -603,26 +545,10 @@ void* CMIOObjectRemovePropertyListenerBlock(void)
     return NULL;
 }
 
-OSStatus CMIOObjectSetPropertyData(CMIOObjectID objectID,
-                                   const CMIOObjectPropertyAddress *address,
-                                   UInt32 qualifierDataSize,
-                                   const void *qualifierData,
-                                   UInt32 dataSize,
-                                   const void *data)
+void* CMIOObjectSetPropertyData(void)
 {
-    if (qualifierDataSize != 0 && qualifierData == NULL)
-        return kCMIOHardwareBadPropertySizeError;
-    if (!isAllowScreenCaptureProperty(objectID, address)) {
-        if (objectID != kCMIOObjectSystemObject)
-            return kCMIOHardwareBadObjectError;
-        return kCMIOHardwareUnknownPropertyError;
-    }
-    if (data == NULL || dataSize != sizeof(allowScreenCaptureDevices))
-        return kCMIOHardwareBadPropertySizeError;
-    UInt32 requested;
-    memcpy(&requested, data, sizeof(requested));
-    allowScreenCaptureDevices = requested != 0 ? 1 : 0;
-    return noErr;
+    if (verbose) puts("STUB: CMIOObjectSetPropertyData called");
+    return NULL;
 }
 
 void* CMIOObjectShow(void)

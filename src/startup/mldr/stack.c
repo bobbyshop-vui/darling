@@ -51,38 +51,6 @@
 
 void elfcalls_make(struct elf_calls* calls);
 
-#if defined(__aarch64__)
-// Private applep key naming the thread-pointer-relative offset of the ELF TLS
-// slot that holds the Darwin TSD base (see elfcalls/threads.c). Only ARM64
-// reads the base through a register that Linux owns, so only ARM64 advertises
-// the slot and the other architectures' apple vectors are unchanged.
-#define MLDR_TSD_SLOT_KEY "darling_tsd_slot_offset="
-// Size in bytes of the elf_calls table, so that a consumer built against a
-// longer table does not use members this loader does not have.
-#define MLDR_ELFCALLS_SIZE_KEY "elf_calls_size="
-// Thread-pointer-relative offset (64-bit two's complement, in hex) of the
-// native rseq cpu_id_start field, which holds the CPU number; absent when the
-// C library has no registered rseq area. dyld uses it for the CPU number reads
-// of a macOS shared cache.
-#define MLDR_RSEQ_CPU_KEY "darling_rseq_cpu_offset="
-// Present, set to 1, when mldr turned the PAC keys off for this process, the
-// same key name XNU's kernel uses for dyld.
-#define MLDR_PTRAUTH_KEY "ptrauth_disabled=1"
-#define MLDR_APPLEP_COUNT 8
-#define MLDR_TSD_SLOT_SIZE (sizeof(MLDR_TSD_SLOT_KEY) + 2 * sizeof(unsigned long))
-#define MLDR_ELFCALLS_SIZE_SIZE (sizeof(MLDR_ELFCALLS_SIZE_KEY) + 2 * sizeof(size_t))
-#define MLDR_RSEQ_CPU_SIZE (sizeof(MLDR_RSEQ_CPU_KEY) + 2 * sizeof(unsigned long))
-#define MLDR_PTRAUTH_SIZE sizeof(MLDR_PTRAUTH_KEY)
-uintptr_t __darling_arm64_tsd_slot_offset(void);
-bool __darling_arm64_rseq_cpu_offset(intptr_t* offset);
-#else
-#define MLDR_APPLEP_COUNT 4
-#define MLDR_TSD_SLOT_SIZE 0
-#define MLDR_ELFCALLS_SIZE_SIZE 0
-#define MLDR_RSEQ_CPU_SIZE 0
-#define MLDR_PTRAUTH_SIZE 0
-#endif
-
 static struct elf_calls _elfcalls;
 
 void FUNCTION_NAME(const char* filepath, struct load_results* lr)
@@ -101,18 +69,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	char kernfd[12];
 	char __user* elfcalls_user;
 	char elfcalls[27];
-#if defined(__aarch64__)
-	char __user* tsd_slot_user;
-	char tsd_slot[MLDR_TSD_SLOT_SIZE] = {0};
-	char __user* elfcalls_size_user;
-	char elfcalls_size[MLDR_ELFCALLS_SIZE_SIZE] = {0};
-	char __user* rseq_cpu_user = NULL;
-	char rseq_cpu[MLDR_RSEQ_CPU_SIZE] = {0};
-	intptr_t rseq_cpu_offset = 0;
-	char __user* ptrauth_user = NULL;
-	size_t applep_index;
-#endif
-	char __user* applep_contents[MLDR_APPLEP_COUNT];
+	char __user* applep_contents[4];
 
 #define user_long_count(_val) (((_val) + (sizeof(user_long_t) - 1)) / sizeof(user_long_t))
 
@@ -139,11 +96,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 		}
 		else
 		{
-			if (exepath_len + sizeof(SYSTEM_ROOT) > sizeof(executable_buf))
-			{
-				fprintf(stderr, "File path was too big\n");
-				exit(1);
-			}
+			// FIXME: potential buffer overflow
 			memmove(executable_buf + sizeof(SYSTEM_ROOT) - 1, executable_path, exepath_len + 1);
 			memcpy(executable_buf, SYSTEM_ROOT, sizeof(SYSTEM_ROOT) - 1);
 		}
@@ -160,7 +113,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	// `envc`-count pointers for env vars (+1 for NULL)
 	// `sizeof(applep_contents) / sizeof(*applep_contents)`-count pointers for applep arguments (already includes NULL)
 	// space for exepath, kernfd, and elfcalls
-	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) + MLDR_TSD_SLOT_SIZE + MLDR_ELFCALLS_SIZE_SIZE + MLDR_RSEQ_CPU_SIZE + MLDR_PTRAUTH_SIZE);
+	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls));
 
 	exepath_user = (char __user*) lr->stack_top - exepath_len - sizeof(EXECUTABLE_PATH);
 	memcpy(exepath_user, EXECUTABLE_PATH, sizeof(EXECUTABLE_PATH)-1);
@@ -170,50 +123,20 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	kernfd_user = exepath_user - sizeof(kernfd);
 	memcpy(kernfd_user, kernfd, sizeof(kernfd));
 
-	snprintf(elfcalls, sizeof(elfcalls), "elf_calls=%lx", (unsigned long)(uintptr_t)&_elfcalls);
+#if defined(GEN_64BIT)
+	#define POINTER_FORMAT "%lx"
+#elif defined(GEN_32BIT)
+	#define POINTER_FORMAT "%x"
+#endif
+
+	snprintf(elfcalls, sizeof(elfcalls), "elf_calls=" POINTER_FORMAT, (unsigned long)(uintptr_t)&_elfcalls);
 	elfcalls_user = kernfd_user - sizeof(elfcalls);
 	memcpy(elfcalls_user, elfcalls, sizeof(elfcalls));
-
-#if defined(__aarch64__)
-	snprintf(tsd_slot, sizeof(tsd_slot), MLDR_TSD_SLOT_KEY "%lx",
-	         (unsigned long)__darling_arm64_tsd_slot_offset());
-	tsd_slot_user = elfcalls_user - MLDR_TSD_SLOT_SIZE;
-	memcpy(tsd_slot_user, tsd_slot, MLDR_TSD_SLOT_SIZE);
-
-	snprintf(elfcalls_size, sizeof(elfcalls_size), MLDR_ELFCALLS_SIZE_KEY "%zx", sizeof(_elfcalls));
-	elfcalls_size_user = tsd_slot_user - MLDR_ELFCALLS_SIZE_SIZE;
-	memcpy(elfcalls_size_user, elfcalls_size, MLDR_ELFCALLS_SIZE_SIZE);
-
-	if (__darling_arm64_rseq_cpu_offset(&rseq_cpu_offset))
-	{
-		snprintf(rseq_cpu, sizeof(rseq_cpu), MLDR_RSEQ_CPU_KEY "%lx", (unsigned long)rseq_cpu_offset);
-		rseq_cpu_user = elfcalls_size_user - MLDR_RSEQ_CPU_SIZE;
-		memcpy(rseq_cpu_user, rseq_cpu, MLDR_RSEQ_CPU_SIZE);
-	}
-
-	if (lr->ptrauth_disabled)
-	{
-		ptrauth_user = elfcalls_size_user - MLDR_RSEQ_CPU_SIZE - MLDR_PTRAUTH_SIZE;
-		memcpy(ptrauth_user, MLDR_PTRAUTH_KEY, MLDR_PTRAUTH_SIZE);
-	}
-#endif
 
 	applep_contents[0] = exepath_user;
 	applep_contents[1] = kernfd_user;
 	applep_contents[2] = elfcalls_user;
-#if defined(__aarch64__)
-	applep_contents[3] = tsd_slot_user;
-	applep_contents[4] = elfcalls_size_user;
-	// the optional entries are packed, since a NULL ends the vector
-	applep_index = 5;
-	if (rseq_cpu_user)
-		applep_contents[applep_index++] = rseq_cpu_user;
-	if (ptrauth_user)
-		applep_contents[applep_index++] = ptrauth_user;
-	applep_contents[applep_index] = NULL;
-#else
 	applep_contents[3] = NULL;
-#endif
 
 	lr->stack_top = (unsigned long) sp;
 

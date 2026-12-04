@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2017 Lubos Dolezel
- Copyright (C) 2026 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,16 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <AVFoundation/AVAsset.h>
+#include <Foundation/Foundation.h>
 
-@interface AVURLAsset : AVAsset
-
-+ (NSArray<NSString *> *)audiovisualTypes;
-+ (NSArray<NSString *> *)audiovisualMIMETypes;
-+ (instancetype)URLAssetWithURL:(NSURL *)URL options:(NSDictionary<NSString *, id> *)options;
-
-- (instancetype)initWithURL:(NSURL *)URL options:(NSDictionary<NSString *, id> *)options;
-
-@property (nonatomic, readonly, copy) NSURL *URL;
+@interface AVURLAsset : NSObject
 
 @end

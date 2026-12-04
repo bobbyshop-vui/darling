@@ -19,16 +19,21 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #ifndef AUDIOHARDWAREIMPLPAOUTPUT_H
 #define AUDIOHARDWAREIMPLPAOUTPUT_H
-#include "AudioHardwareImplPADevice.h"
+#include "AudioHardwareImplPA.h"
 
-// The output device that stands for whatever the server's default sink is.
-class AudioHardwareImplPAOutput : public AudioHardwareImplPADevice
+class AudioHardwareImplPAOutput : public AudioHardwareImplPA
 {
 public:
 	AudioHardwareImplPAOutput(AudioObjectID myId, const char* paRole = nullptr);
 
-	// The stream connects to the server's default.
-	const char* paDeviceName() const override { return nullptr; }
+	OSStatus getPropertyData(const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
+		const void* inQualifierData, UInt32* ioDataSize, void* outData) override;
+	
+	OSStatus setPropertyData(const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
+		const void* inQualifierData, UInt32 inDataSize, const void* inData) override;
+protected:
+	AudioHardwareStream* createStream(AudioDeviceIOProc callback, void* clientData) override;
 };
 
 #endif
+

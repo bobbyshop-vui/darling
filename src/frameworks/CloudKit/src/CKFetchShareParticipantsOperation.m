@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,24 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchShareParticipantsOperation.h>
 
 @implementation CKFetchShareParticipantsOperation
 
-@synthesize userIdentityLookupInfos = _userIdentityLookupInfos;
-@synthesize shareParticipantFetchedBlock = _shareParticipantFetchedBlock;
-@synthesize fetchShareParticipantsCompletionBlock = _fetchShareParticipantsCompletionBlock;
-
-- (instancetype)initWithUserIdentityLookupInfos:(NSArray<CKUserIdentityLookupInfo *> *)userIdentityLookupInfos
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _userIdentityLookupInfos = [userIdentityLookupInfos copy];
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (void)_performWithError:(NSError *)error
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if (_fetchShareParticipantsCompletionBlock)
-        _fetchShareParticipantsCompletionBlock(error);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
+
 @end

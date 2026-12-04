@@ -17,19 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreImage/CIFeature.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
-
-@interface CIQRCodeFeature : CIFeature
-
-@property (readonly) CGRect bounds;
-@property (readonly) CGPoint topLeft;
-@property (readonly) CGPoint topRight;
-@property (readonly) CGPoint bottomLeft;
-@property (readonly) CGPoint bottomRight;
-@property (nullable, readonly) NSString *messageString;
+@interface CIQRCodeFeature : NSObject
 
 @end
-
-NS_ASSUME_NONNULL_END

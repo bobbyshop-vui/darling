@@ -1,21 +1,18 @@
 #include <LaunchServices/LaunchServices.h>
 #include <LaunchServices/LaunchServicesPriv.h>
 #include <CarbonCore/MacErrors.h>
+#include <CoreFoundation/CFBundle.h>
 #include <unistd.h>
-#include <cstring>
 #include <string>
 #include <memory>
 #include <vector>
 #include <algorithm>
 #include <errno.h>
 #include <fcntl.h>
-#include <limits.h>
-#include <sys/stat.h>
 #include <stdio.h>
+#include <limits.h>
 #include <unicode/unistr.h>
 #include <CoreServices/UniChar.h>
-#include "LSDeliver.h"
-#include <os/log.h>
 
 using namespace icu;
 
@@ -123,34 +120,21 @@ int execvpe(const char* name, char** argv, char** envp)
 	return ret;
 }
 
-static OSStatus resolveApplicationExecutable(std::string& exePath)
+static bool cfStringToUTF8(CFStringRef value, std::string& result)
 {
-	struct stat info;
-	if (stat(exePath.c_str(), &info) != 0)
-		return makeOSStatus(errno);
-	if (!S_ISDIR(info.st_mode))
-		return noErr;
+	if (!value || CFGetTypeID(value) != CFStringGetTypeID())
+		return false;
 
-	// Application FSRefs may identify bundle directories, not executable files.
-	// Let CoreFoundation handle executable names and supported bundle layouts.
-	CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(
-		kCFAllocatorDefault, (const UInt8*) exePath.c_str(), exePath.size(), true);
-	CFBundleRef bundle = bundleURL ? CFBundleCreate(kCFAllocatorDefault, bundleURL) : nullptr;
-	CFURLRef executableURL = bundle ? CFBundleCopyExecutableURL(bundle) : nullptr;
-	UInt8 path[PATH_MAX];
-	Boolean gotPath = executableURL && CFURLGetFileSystemRepresentation(
-		executableURL, true, path, sizeof(path));
-	if (executableURL)
-		CFRelease(executableURL);
-	if (bundle)
-		CFRelease(bundle);
-	if (bundleURL)
-		CFRelease(bundleURL);
-	if (!gotPath)
-		return kLSNoExecutableErr;
+	CFIndex capacity = CFStringGetMaximumSizeForEncoding(CFStringGetLength(value), kCFStringEncodingUTF8) + 1;
+	if (capacity <= 0)
+		return false;
 
-	exePath = (const char*) path;
-	return noErr;
+	std::vector<char> buffer((size_t) capacity);
+	if (!CFStringGetCString(value, buffer.data(), capacity, kCFStringEncodingUTF8))
+		return false;
+
+	result.assign(buffer.data());
+	return true;
 }
 
 OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSerialNumber *outPSN)
@@ -158,115 +142,85 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	if (!appParams || !appParams->application)
 		return paramErr;
 
-	std::string exePath, bundlePath;
-	std::vector<std::string> argumentStorage;
+	std::string bundlePath;
 	std::vector<char*> argv;
+	std::vector<std::string> argumentStorage;
 	std::unique_ptr<std::vector<char*>> envp;
+	std::vector<std::string> envStrings;
 	int pipefds[2];
 	pid_t pid;
 	OSStatus rv = noErr;
 
-	if (!FSRefMakePath(appParams->application, exePath))
+	if (!FSRefMakePath(appParams->application, bundlePath))
 		return fnfErr;
-	bundlePath = exePath;
-	rv = resolveApplicationExecutable(exePath);
-	if (rv != noErr)
-		return rv;
 
-	// A running instance of the application gets the initial event (or, without one, a reopen) instead of a launch.
-	if (!(appParams->flags & kLSLaunchNewInstance) && bundlePath != exePath)
+	CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
+		(const UInt8*) bundlePath.c_str(), bundlePath.length(), true);
+	if (!bundleURL)
+		return fnfErr;
+
+	CFBundleRef bundle = CFBundleCreate(kCFAllocatorDefault, bundleURL);
+	CFRelease(bundleURL);
+	if (!bundle)
+		return kLSApplicationNotFoundErr;
+
+	CFURLRef executableURL = CFBundleCopyExecutableURL(bundle);
+	CFRelease(bundle);
+	if (!executableURL)
+		return kLSApplicationNotFoundErr;
+
+	std::vector<UInt8> executablePathBuffer(PATH_MAX);
+	if (!CFURLGetFileSystemRepresentation(executableURL, true, executablePathBuffer.data(), executablePathBuffer.size()))
 	{
-		CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
-			(const UInt8*) bundlePath.c_str(), bundlePath.size(), true);
-		pid_t running = bundleURL ? _LSFindRunningApplication(bundleURL) : 0;
-		if (bundleURL)
-			CFRelease(bundleURL);
-		if (running > 0)
-		{
-			rv = appParams->initialEvent ? _LSDeliverEvent(appParams->initialEvent, running, false)
-				: _LSDeliverReopenEvent(running);
-			if (rv == noErr && outPSN)
-			{
-				outPSN->highLongOfPSN = 0;
-				outPSN->lowLongOfPSN = running;
-			}
-			return rv;
-		}
+		CFRelease(executableURL);
+		return fnfErr;
 	}
+	CFRelease(executableURL);
+	std::string exePath((const char*) executablePathBuffer.data());
 
 	if (appParams->argv != nullptr)
 	{
 		CFIndex count = CFArrayGetCount(appParams->argv);
+		argumentStorage.reserve((size_t) count);
 
 		for (CFIndex i = 0; i < count; i++)
 		{
 			CFStringRef ref = (CFStringRef) CFArrayGetValueAtIndex(appParams->argv, i);
-			if (CFGetTypeID(ref) != CFStringGetTypeID())
+			std::string argument;
+			if (!cfStringToUTF8(ref, argument))
 				return paramErr;
-
-			CFIndex capacity = CFStringGetMaximumSizeForEncoding(
-				CFStringGetLength(ref), kCFStringEncodingUTF8) + 1;
-			if (capacity <= 0)
-				return paramErr;
-			std::vector<char> buffer(capacity);
-			if (!CFStringGetCString(ref, buffer.data(), buffer.size(), kCFStringEncodingUTF8))
-				return paramErr;
-			argumentStorage.emplace_back(buffer.data());
+			argumentStorage.push_back(argument);
 		}
-		// Take pointers only after storage growth can no longer invalidate them.
+
+		argv.reserve(argumentStorage.size() + 2);
+		argv.push_back((char*) exePath.c_str());
 		for (std::string& argument : argumentStorage)
 			argv.push_back((char*) argument.c_str());
 		argv.push_back(nullptr);
 	}
 	else
-	{
-		argv.push_back((char*) exePath.c_str());
-		argv.push_back(nullptr);
-	}
+		argv = { (char*) exePath.c_str(), nullptr };
 
 	if (appParams->environment != nullptr)
 	{
-		CFIndex count = CFDictionaryGetCount(appParams->environment);
-		envp.reset(new std::vector<char*>);
-		
+		envStrings.reserve((size_t) CFDictionaryGetCount(appParams->environment));
 		CFDictionaryApplyFunction(appParams->environment, [](const void* key, const void* value, void* context) {
-					CFStringRef skey = (CFStringRef) key;
-					CFStringRef svalue = (CFStringRef) value;
-					std::vector<char*>* envp = (std::vector<char*>*) context;
+			std::string keyString, valueString;
+			if (cfStringToUTF8((CFStringRef) key, keyString) && cfStringToUTF8((CFStringRef) value, valueString))
+				((std::vector<std::string>*) context)->push_back(keyString + "=" + valueString);
+		}, &envStrings);
 
-					if (CFGetTypeID(skey) == CFStringGetTypeID() && CFGetTypeID(svalue) == CFStringGetTypeID())
-					{
-						CFIndex keyCapacity = CFStringGetMaximumSizeForEncoding(
-							CFStringGetLength(skey), kCFStringEncodingUTF8) + 1;
-						CFIndex valueCapacity = CFStringGetMaximumSizeForEncoding(
-							CFStringGetLength(svalue), kCFStringEncodingUTF8) + 1;
-						char* str = new char[keyCapacity + valueCapacity + 1];
-						if (CFStringGetCString(skey, str, keyCapacity, kCFStringEncodingUTF8))
-						{
-							size_t keyLength = strlen(str);
-							str[keyLength] = '=';
-							if (CFStringGetCString(svalue, str + keyLength + 1,
-								valueCapacity, kCFStringEncodingUTF8))
-								envp->push_back(str);
-							else
-								delete [] str;
-						}
-						else
-							delete [] str;
-					}
-				}, envp.get());
+		envp.reset(new std::vector<char*>);
+		envp->reserve(envStrings.size() + 1);
+		for (std::string& item : envStrings)
+			envp->push_back((char*) item.c_str());
 		envp->push_back(nullptr);
 	}
 
 	// https://stackoverflow.com/questions/1584956/how-to-handle-execvp-errors-after-fork
 	
 	if (pipe(pipefds))
-	{
-		if (envp)
-			std::for_each(envp->begin(), envp->end(), [](char* p) { delete [] p; });
-
 		return makeOSStatus(errno);
-	}
 
 	fcntl(pipefds[1], F_SETFD, fcntl(pipefds[1], F_GETFD) | FD_CLOEXEC);
 
@@ -274,6 +228,8 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	{
 		case -1:
 			rv = makeOSStatus(errno);
+			close(pipefds[0]);
+			close(pipefds[1]);
 			break;
 		case 0:
 			close(pipefds[0]);
@@ -286,44 +242,29 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 			int err, count;
 			close(pipefds[1]);
 
-			while ((count = read(pipefds[0], &err, sizeof(errno))) == -1)
+			while ((count = read(pipefds[0], &err, sizeof(err))) == -1)
 			{
-				if (errno != EAGAIN && errno != EINTR)
+				if (errno != EINTR)
 					break;
 			}
 
-			if (count == sizeof(err))
+			if (count > 0)
 				rv = makeOSStatus(err);
-			else if (count < 0)
-				rv = makeOSStatus(errno);
-			else if (count != 0)
-				rv = makeOSStatus(EIO);
-			else
-			{
-				// The initial event is the new process's first event.
-				if (appParams->initialEvent)
-				{
-					OSStatus delivered = _LSDeliverEvent(appParams->initialEvent, pid, true);
-					if (delivered != noErr)
-						os_log_error(OS_LOG_DEFAULT, "LaunchServices: could not deliver the initial event to process %d: %d",
-							(int) pid, (int) delivered);
-				}
-				if (outPSN)
-				{
-					// Match HIServices GetProcessForPID, but do not publish a
-					// process identifier when the launch error pipe reports failure.
-					outPSN->highLongOfPSN = 0;
-					outPSN->lowLongOfPSN = pid;
-				}
-			}
 			close(pipefds[0]);
 		}
 	}
 	
-	if (envp)
-		std::for_each(envp->begin(), envp->end(), [](char* p) { delete [] p; });
-
 	return rv;
+}
+
+OSStatus LSSetExtensionHiddenForRef(const FSRef *inRef, Boolean hide)
+{
+	return noErr; // dummy operation
+}
+
+OSStatus LSSetExtensionHiddenForURL(CFURLRef inURL, Boolean hide)
+{
+	return noErr; // dummy operation
 }
 
 /*OSStatus LSOpenCFURLRef(CFURLRef inURL, CFURLRef *outLaunchedURL)
@@ -356,6 +297,16 @@ OSStatus LSGetExtensionInfo(UniCharCount inNameLen, const UniChar* inNameBuffer,
 
 // TODO: See https://gist.github.com/zorgiepoo/d751cba19a0167a589a2
 
+CFTypeRef _LSCopyApplicationInformationItem(int /* hopefully */, CFTypeRef asn, CFStringRef what)
+{
+	return NULL;
+}
+
+CFDictionaryRef _LSCopyApplicationInformation(int, CFTypeRef asn, int)
+{
+	return NULL;
+}
+
 /*
 OSStatus _LSOpenURLsWithRole(CFArrayRef inURLs, LSRolesMask inRole, void *unknown)
 {
@@ -370,3 +321,5 @@ CFStringRef LSSystemApplicationType = CFSTR("System");
 CFStringRef LSInternalApplicationType = CFSTR("Internal");
 CFStringRef LSPlugInKitType = CFSTR("PluginKitPlugin");
 CFStringRef LSVPNPluginType = CFSTR("VPNPlugin");
+
+

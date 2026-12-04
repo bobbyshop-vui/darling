@@ -17,24 +17,10 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <AVFoundation/AVQueuedSampleBufferRendering.h>
-
-@interface AVSampleBufferAudioRenderer : NSObject <AVQueuedSampleBufferRendering> {
-@private
-    id _internal;
-}
-
-@property (nonatomic, readonly) AVQueuedSampleBufferRenderingStatus status;
-@property (nonatomic, readonly) NSError *error;
-@property (nonatomic, copy) NSString *audioOutputDeviceUniqueID;
-@property (nonatomic, copy) NSString *audioTimePitchAlgorithm;
-@property (nonatomic) float volume;
-@property (nonatomic, getter=isMuted) BOOL muted;
-- (void)flushFromSourceTime:(CMTime)time completionHandler:(void (^)(BOOL flushSucceeded))completionHandler;
-
-@end
+#include <Foundation/Foundation.h>
 
 extern NSNotificationName const AVSampleBufferAudioRendererWasFlushedAutomaticallyNotification;
-extern NSString *const AVSampleBufferAudioRendererFlushTimeKey;
-extern NSNotificationName const AVSampleBufferAudioRendererOutputConfigurationDidChangeNotification;
+
+@interface AVSampleBufferAudioRenderer : NSObject
+
+@end

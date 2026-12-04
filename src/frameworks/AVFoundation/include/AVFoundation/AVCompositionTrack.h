@@ -17,17 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <AVFoundation/AVAssetTrack.h>
-#import <AVFoundation/AVCompositionTrackSegment.h>
+#include <Foundation/Foundation.h>
 
-@interface AVCompositionTrack : AVAssetTrack {
-@private
-    NSMutableArray *_segments;
-}
-
-@property (nonatomic, readonly, copy) NSArray<AVCompositionTrackSegment *> *segments;
-
-- (AVCompositionTrackSegment *)segmentForTrackTime:(CMTime)trackTime;
+@interface AVCompositionTrack : NSObject
 
 @end

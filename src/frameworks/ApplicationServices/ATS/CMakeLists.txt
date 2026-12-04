@@ -20,13 +20,8 @@ add_framework(ATS
 
     SOURCES
     	src/ATS.c
-    	src/ATSFonts.c
-    	src/ATSUI.c
 
     DEPENDENCIES
 	CoreFoundation
-	CoreGraphics
-	CoreText
-	QD
         system
 )

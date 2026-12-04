@@ -19,35 +19,17 @@
 
 #import <PDFKit/PDFView.h>
 #import <Foundation/NSRaise.h>
-#import <darling-stub-forwarding.h>
-
-// The documentation gives no string values for these notification names. They are the strings macOS
-// 26.7.3 and 10.14.4 report for these constants (black-box observation); they do not follow the
-// symbol names. Test: tests/src/pdfkit_constants.m
-NSNotificationName const PDFViewDocumentChangedNotification = @"PDFViewChangedDocument";
-NSNotificationName const PDFViewPageChangedNotification = @"PDFViewChangedPage";
-NSNotificationName const PDFViewSelectionChangedNotification = @"PDFViewSelectionChanged";
 
 @implementation PDFView
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 - (instancetype)initWithCoder:(NSCoder *)coder

@@ -1,9 +1,5 @@
 project(UserNotifications)
 
-include_directories(
-	${CMAKE_SOURCE_DIR}/src/usernoted
-)
-
 remove_sdk_framework(UserNotifications)
 
 set(DYLIB_COMPAT_VERSION "1.0.0")
@@ -24,7 +20,6 @@ add_framework(UserNotifications
 	SOURCES
 		src/UserNotifications.m
 		src/UNLocalizedStringFactory.m
-		src/NSString+UserNotifications.m
 		src/UNNotificationTrigger.m
 		src/UNCalendarNotificationTrigger.m
 		src/UNLegacyNotificationTrigger.m

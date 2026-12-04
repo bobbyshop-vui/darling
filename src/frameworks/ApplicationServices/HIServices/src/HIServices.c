@@ -136,9 +136,57 @@ void* AXSerializeCFType(void)
     return NULL;
 }
 
+void* AXTextMarkerCreate(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerCreate called");
+    return NULL;
+}
+
+void* AXTextMarkerGetBytePtr(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerGetBytePtr called");
+    return NULL;
+}
+
+void* AXTextMarkerGetLength(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerGetLength called");
+    return NULL;
+}
+
+void* AXTextMarkerGetTypeID(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerGetTypeID called");
+    return NULL;
+}
+
+void* AXTextMarkerRangeCopyEndMarker(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerRangeCopyEndMarker called");
+    return NULL;
+}
+
+void* AXTextMarkerRangeCopyStartMarker(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerRangeCopyStartMarker called");
+    return NULL;
+}
+
+void* AXTextMarkerRangeCreate(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerRangeCreate called");
+    return NULL;
+}
+
 void* AXTextMarkerRangeCreateWithBytes(void)
 {
     if (verbose) puts("STUB: AXTextMarkerRangeCreateWithBytes called");
+    return NULL;
+}
+
+void* AXTextMarkerRangeGetTypeID(void)
+{
+    if (verbose) puts("STUB: AXTextMarkerRangeGetTypeID called");
     return NULL;
 }
 
@@ -301,6 +349,18 @@ void* ApplicationTypeGet(void)
 void* ApplicationTypeSet(void)
 {
     if (verbose) puts("STUB: ApplicationTypeSet called");
+    return NULL;
+}
+
+void* CGPointInIconRef(void)
+{
+    if (verbose) puts("STUB: CGPointInIconRef called");
+    return NULL;
+}
+
+void* CGRectInIconRef(void)
+{
+    if (verbose) puts("STUB: CGRectInIconRef called");
     return NULL;
 }
 
@@ -1474,6 +1534,12 @@ void* GetIconFamilyData(void)
     return NULL;
 }
 
+void* GetIconRefVariant(void)
+{
+    if (verbose) puts("STUB: GetIconRefVariant called");
+    return NULL;
+}
+
 void* HIS_XPC_CFNotificationCenterPostNotification(void)
 {
     if (verbose) puts("STUB: HIS_XPC_CFNotificationCenterPostNotification called");
@@ -1558,6 +1624,18 @@ void* HIS_XPC_SetNetworkLocation(void)
     return NULL;
 }
 
+void* HIShapeContainsPoint(void)
+{
+    if (verbose) puts("STUB: HIShapeContainsPoint called");
+    return NULL;
+}
+
+void* HIShapeCreateCopy(void)
+{
+    if (verbose) puts("STUB: HIShapeCreateCopy called");
+    return NULL;
+}
+
 void* HIShapeCreateCopyAsQDRgn(void)
 {
     if (verbose) puts("STUB: HIShapeCreateCopyAsQDRgn called");
@@ -1567,6 +1645,12 @@ void* HIShapeCreateCopyAsQDRgn(void)
 void* HIShapeCreateDifference(void)
 {
     if (verbose) puts("STUB: HIShapeCreateDifference called");
+    return NULL;
+}
+
+void* HIShapeCreateEmpty(void)
+{
+    if (verbose) puts("STUB: HIShapeCreateEmpty called");
     return NULL;
 }
 
@@ -1606,6 +1690,12 @@ void* HIShapeCreateWithQDRgn(void)
     return NULL;
 }
 
+void* HIShapeCreateWithRect(void)
+{
+    if (verbose) puts("STUB: HIShapeCreateWithRect called");
+    return NULL;
+}
+
 void* HIShapeCreateXor(void)
 {
     if (verbose) puts("STUB: HIShapeCreateXor called");
@@ -1630,6 +1720,18 @@ void* HIShapeGetAsQDRgn(void)
     return NULL;
 }
 
+void* HIShapeGetBounds(void)
+{
+    if (verbose) puts("STUB: HIShapeGetBounds called");
+    return NULL;
+}
+
+void* HIShapeGetTypeID(void)
+{
+    if (verbose) puts("STUB: HIShapeGetTypeID called");
+    return NULL;
+}
+
 void* HIShapeInset(void)
 {
     if (verbose) puts("STUB: HIShapeInset called");
@@ -1639,6 +1741,24 @@ void* HIShapeInset(void)
 void* HIShapeIntersect(void)
 {
     if (verbose) puts("STUB: HIShapeIntersect called");
+    return NULL;
+}
+
+void* HIShapeIntersectsRect(void)
+{
+    if (verbose) puts("STUB: HIShapeIntersectsRect called");
+    return NULL;
+}
+
+void* HIShapeIsEmpty(void)
+{
+    if (verbose) puts("STUB: HIShapeIsEmpty called");
+    return NULL;
+}
+
+void* HIShapeIsRectangular(void)
+{
+    if (verbose) puts("STUB: HIShapeIsRectangular called");
     return NULL;
 }
 
@@ -1924,9 +2044,33 @@ void* ICStop(void)
     return NULL;
 }
 
+void* IconRefContainsCGPoint(void)
+{
+    if (verbose) puts("STUB: IconRefContainsCGPoint called");
+    return NULL;
+}
+
+void* IconRefIntersectsCGRect(void)
+{
+    if (verbose) puts("STUB: IconRefIntersectsCGRect called");
+    return NULL;
+}
+
 void* IconRefToHIShape(void)
 {
     if (verbose) puts("STUB: IconRefToHIShape called");
+    return NULL;
+}
+
+void* IconRefToIconFamily(void)
+{
+    if (verbose) puts("STUB: IconRefToIconFamily called");
+    return NULL;
+}
+
+void* IsIconRefMaskEmpty(void)
+{
+    if (verbose) puts("STUB: IsIconRefMaskEmpty called");
     return NULL;
 }
 
@@ -1978,9 +2122,111 @@ void* MSHMIGSourceSetSendOnceCallback(void)
     return NULL;
 }
 
+void* PasteboardClear(void)
+{
+    if (verbose) puts("STUB: PasteboardClear called");
+    return NULL;
+}
+
+void* PasteboardCopyItemFlavorData(void)
+{
+    if (verbose) puts("STUB: PasteboardCopyItemFlavorData called");
+    return NULL;
+}
+
+void* PasteboardCopyItemFlavors(void)
+{
+    if (verbose) puts("STUB: PasteboardCopyItemFlavors called");
+    return NULL;
+}
+
+void* PasteboardCopyName(void)
+{
+    if (verbose) puts("STUB: PasteboardCopyName called");
+    return NULL;
+}
+
+void* PasteboardCopyPasteLocation(void)
+{
+    if (verbose) puts("STUB: PasteboardCopyPasteLocation called");
+    return NULL;
+}
+
+void* PasteboardCreate(void)
+{
+    if (verbose) puts("STUB: PasteboardCreate called");
+    return NULL;
+}
+
+void* PasteboardGetCFPasteboard(void)
+{
+    if (verbose) puts("STUB: PasteboardGetCFPasteboard called");
+    return NULL;
+}
+
+void* PasteboardGetItemCount(void)
+{
+    if (verbose) puts("STUB: PasteboardGetItemCount called");
+    return NULL;
+}
+
+void* PasteboardGetItemFlavorFlags(void)
+{
+    if (verbose) puts("STUB: PasteboardGetItemFlavorFlags called");
+    return NULL;
+}
+
+void* PasteboardGetItemIdentifier(void)
+{
+    if (verbose) puts("STUB: PasteboardGetItemIdentifier called");
+    return NULL;
+}
+
+void* PasteboardGetTypeID(void)
+{
+    if (verbose) puts("STUB: PasteboardGetTypeID called");
+    return NULL;
+}
+
+void* PasteboardPutItemFlavor(void)
+{
+    if (verbose) puts("STUB: PasteboardPutItemFlavor called");
+    return NULL;
+}
+
+void* PasteboardResolvePromises(void)
+{
+    if (verbose) puts("STUB: PasteboardResolvePromises called");
+    return NULL;
+}
+
+void* PasteboardSetPasteLocation(void)
+{
+    if (verbose) puts("STUB: PasteboardSetPasteLocation called");
+    return NULL;
+}
+
+void* PasteboardSetPromiseKeeper(void)
+{
+    if (verbose) puts("STUB: PasteboardSetPromiseKeeper called");
+    return NULL;
+}
+
+void* PasteboardSynchronize(void)
+{
+    if (verbose) puts("STUB: PasteboardSynchronize called");
+    return NULL;
+}
+
 void* PasteboardToggleDuplicateFlavorCheck(void)
 {
     if (verbose) puts("STUB: PasteboardToggleDuplicateFlavorCheck called");
+    return NULL;
+}
+
+void* PlotIconRefInContext(void)
+{
+    if (verbose) puts("STUB: PlotIconRefInContext called");
     return NULL;
 }
 
@@ -2107,6 +2353,18 @@ void* TranslationPerformForFile(void)
 void* TranslationPerformForURL(void)
 {
     if (verbose) puts("STUB: TranslationPerformForURL called");
+    return NULL;
+}
+
+void* UAZoomChangeFocus(void)
+{
+    if (verbose) puts("STUB: UAZoomChangeFocus called");
+    return NULL;
+}
+
+void* UAZoomEnabled(void)
+{
+    if (verbose) puts("STUB: UAZoomEnabled called");
     return NULL;
 }
 

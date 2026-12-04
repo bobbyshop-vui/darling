@@ -17,16 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CoreMedia/CMTimeMapping.h>
+#include <Foundation/Foundation.h>
 
-// A mapping of a range of the source media to a range of track time, or an empty stretch of the track.
-@interface AVAssetTrackSegment : NSObject {
-@protected
-    CMTimeMapping _timeMapping;
-}
-
-@property (nonatomic, readonly) CMTimeMapping timeMapping;
-@property (nonatomic, readonly, getter=isEmpty) BOOL empty;
+@interface AVAssetTrackSegment : NSObject
 
 @end

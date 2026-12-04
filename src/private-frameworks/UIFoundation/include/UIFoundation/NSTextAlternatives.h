@@ -17,5 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// The class is AppKit's public one; UIFoundation implements it.
-#import <AppKit/NSTextAlternatives.h>
+#include <Foundation/Foundation.h>
+
+@interface NSTextAlternatives : NSObject
+
+@end

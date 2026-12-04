@@ -17,17 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
-
-// A group of points that outlines one facial feature.
-API_AVAILABLE(macos(10.13))
 @interface VNFaceLandmarkRegion : NSObject
 
-// Number of points in the region.
-@property (readonly) NSUInteger pointCount;
-
 @end
-
-NS_ASSUME_NONNULL_END

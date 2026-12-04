@@ -16,35 +16,27 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
-
 #include "AudioFileFormatGeneric.h"
-#include "AudioFileNativeFormat.h"
 #include <cstring>
-#include <set>
-#include <sstream>
-#include <string>
 #include <CarbonCore/MacErrors.h>
-#include "../FFmpegAvailability.h"
 
 extern "C" {
 #include <libavformat/avformat.h>
 }
 
-AudioFileFormatGeneric::AudioFileFormatGeneric(const Description& description)
-: AudioFileFormat(description.fileType), m_description(description)
+AudioFileFormatGeneric::AudioFileFormatGeneric(UInt32 inFileType, const char* avformatShortName)
+: AudioFileFormat(inFileType), m_avformatShortName(avformatShortName)
 {
 }
 
 Boolean AudioFileFormatGeneric::ExtensionIsThisFormat(CFStringRef inExtension)
 {
-	char ext[32];
+	const char* inStr = CFStringGetCStringPtr(inExtension, kCFStringEncodingUTF8);
+	const Description& desc = description();
 
-	if (!CFStringGetCString(inExtension, ext, sizeof(ext), kCFStringEncodingUTF8))
-		return false;
-
-	for (const char* known : m_description.extensions)
+	for (const char* ext : desc.extensions)
 	{
-		if (::strcasecmp(known, ext) == 0)
+		if (::strcasecmp(ext, inStr) == 0)
 			return true;
 	}
 
@@ -53,7 +45,7 @@ Boolean AudioFileFormatGeneric::ExtensionIsThisFormat(CFStringRef inExtension)
 
 void AudioFileFormatGeneric::GetExtensions(CFArrayRef *outArray)
 {
-	*outArray = toCFArray(m_description.extensions);
+	*outArray = toCFArray(description().extensions);
 }
 
 CFArrayRef AudioFileFormatGeneric::toCFArray(const std::vector<const char*>& array)
@@ -74,59 +66,33 @@ CFArrayRef AudioFileFormatGeneric::toCFArray(const std::vector<const char*>& arr
 
 void AudioFileFormatGeneric::GetUTIs(CFArrayRef *outArray)
 {
-	*outArray = toCFArray(m_description.utis);
+	*outArray = toCFArray(description().utis);
 }
 
 void AudioFileFormatGeneric::GetMIMETypes(CFArrayRef *outArray)
 {
-	*outArray = toCFArray(m_description.mimeTypes);
+	*outArray = toCFArray(description().mimeTypes);
 }
 
 void AudioFileFormatGeneric::GetFileTypeName(CFStringRef *outName)
 {
-	*outName = CFStringCreateWithCString(nullptr, m_description.name, kCFStringEncodingUTF8);
+	*outName = CFStringCreateWithCString(nullptr, description().name, kCFStringEncodingUTF8);
 }
 
 UncertainResult AudioFileFormatGeneric::FileDataIsThisFormat(UInt32 inDataByteSize, const void* inData)
 {
-	// The signatures of the containers that are read without FFmpeg
-	if (AudioFileNativeFormat::handlesFileType(m_description.fileType))
-	{
-		if (AudioFileNativeFormat::signatureMatches(m_description.fileType, inData, inDataByteSize))
-			return kTrue;
+	std::vector<uint8_t> buf;
+	AVProbeData probeData;
 
-		// libavformat does not tell AIFF from AIFF-C, and the other native containers are not these either
-		if (AudioFileNativeFormat::anySignatureMatches(inData, inDataByteSize))
-			return kFalse;
-	}
-
-	if (!ffmpegContainersAvailable())
-		return kFalse;
-
-	std::vector<uint8_t> buf(inDataByteSize + AVPROBE_PADDING_SIZE);
-	AVProbeData probeData = {};
-
-	memcpy(buf.data(), inData, inDataByteSize);
+	buf.reserve(inDataByteSize + AVPROBE_PADDING_SIZE);
+	buf.insert(buf.end(), static_cast<const uint8_t*>(inData), static_cast<const uint8_t*>(inData) + inDataByteSize);
+	buf.resize(inDataByteSize + AVPROBE_PADDING_SIZE);
 
 	probeData.filename = "";
 	probeData.buf = buf.data();
 	probeData.buf_size = inDataByteSize;
 
-	const AVInputFormat* detected = av_probe_input_format(&probeData, true);
-	if (!detected)
-		return kFalse;
-
-	// Some demuxers have a list of names, e.g. "mov,mp4,m4a"
-	std::istringstream names(detected->name);
-	std::string name;
-
-	while (std::getline(names, name, ','))
-	{
-		if (name == m_description.demuxer)
-			return kTrue;
-	}
-
-	return kFalse;
+	return av_probe_input_format(&probeData, false) != nullptr ? kTrue : kFalse;
 }
 
 AudioFileObject* AudioFileFormatGeneric::New()
@@ -137,49 +103,34 @@ AudioFileObject* AudioFileFormatGeneric::New()
 
 OSStatus AudioFileFormatGeneric::GetAvailableFormatIDs(UInt32* ioDataSize, void* outPropertyData)
 {
-	std::set<UInt32> ids;
+	const std::vector<Format>& formats = description().formats;
 
-	for (const Format& format : m_description.formats)
-		ids.insert(format.mFormatID);
-
+	*ioDataSize = formats.size() * sizeof(UInt32);
 	if (outPropertyData)
 	{
-		const UInt32 capacity = *ioDataSize / sizeof(UInt32);
 		UInt32* dest = static_cast<UInt32*>(outPropertyData);
-		UInt32 count = 0;
-
-		for (UInt32 id : ids)
-		{
-			if (count == capacity)
-				break;
-			dest[count++] = id;
-		}
-
-		*ioDataSize = count * sizeof(UInt32);
+		for (int i = 0; i < formats.size(); i++)
+			dest[i] = formats[i].mFormatID;
 	}
-	else
-		*ioDataSize = ids.size() * sizeof(UInt32);
 
 	return noErr;
 }
 
 OSStatus AudioFileFormatGeneric::GetAvailableStreamDescriptions(UInt32 inFormatID, UInt32* ioDataSize, void* outPropertyData)
 {
-	const UInt32 capacity = *ioDataSize / sizeof(AudioStreamBasicDescription);
-	UInt32 count = 0;
+	int count = 0;
 
-	for (const Format& format : m_description.formats)
+	for (const Format& format : description().formats)
 	{
-		if (format.mFormatID != inFormatID)
-			continue;
-
-		if (outPropertyData)
+		if (format.mFormatID == inFormatID)
 		{
-			if (count == capacity)
-				break;
-			static_cast<AudioStreamBasicDescription*>(outPropertyData)[count] = format;
+			if (outPropertyData)
+			{
+				AudioStreamBasicDescription* ptr = static_cast<AudioStreamBasicDescription*>(outPropertyData);
+				ptr[count] = format;
+			}
+			count++;
 		}
-		count++;
 	}
 
 	*ioDataSize = count * sizeof(AudioStreamBasicDescription);

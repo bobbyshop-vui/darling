@@ -1,9 +1,8 @@
 project(OpenDirectory)
 
-# CFOpenDirectory is added by src/frameworks/CMakeLists.txt with the system component.
-# It is added first and clears OpenDirectory.framework from the SDK before
-# generating itself inside it, so the framework is not cleared here: that
-# would remove CFOpenDirectory's headers.
+remove_sdk_framework(OpenDirectory)
+
+add_subdirectory(CFOpenDirectory)
 
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")

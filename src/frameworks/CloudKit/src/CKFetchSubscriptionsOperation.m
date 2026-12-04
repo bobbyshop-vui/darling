@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,28 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchSubscriptionsOperation.h>
 
 @implementation CKFetchSubscriptionsOperation
 
-@synthesize subscriptionIDs = _subscriptionIDs;
-@synthesize fetchSubscriptionCompletionBlock = _fetchSubscriptionCompletionBlock;
-
-- (instancetype)initWithSubscriptionIDs:(NSArray<CKSubscriptionID> *)subscriptionIDs
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _subscriptionIDs = [subscriptionIDs copy];
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-+ (instancetype)fetchAllSubscriptionsOperation
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    return [[self alloc] init];
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (void)_performWithError:(NSError *)error
-{
-    if (_fetchSubscriptionCompletionBlock)
-        _fetchSubscriptionCompletionBlock(nil, error);
-}
 @end

@@ -21,55 +21,14 @@
 
 @implementation UNNotificationCategory
 
-+ (BOOL) supportsSecureCoding {
-    return YES;
-}
-
-+ (instancetype) categoryWithIdentifier: (NSString *) identifier
-                                actions: (NSArray<UNNotificationAction *> *) actions
-                      intentIdentifiers: (NSArray<NSString *> *) intentIdentifiers
-                                options: (UNNotificationCategoryOptions) options
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    UNNotificationCategory *cat = [[self alloc] init];
-    cat->_identifier = [identifier copy];
-    cat->_actions = [actions copy];
-    cat->_intentIdentifiers = [intentIdentifiers copy];
-    cat->_options = options;
-    return [cat autorelease];
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (void) dealloc {
-    [_identifier release];
-    [_actions release];
-    [_intentIdentifiers release];
-    [super dealloc];
+- (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
-
-- (id) copyWithZone: (NSZone *) zone {
-    return [self retain];
-}
-
-- (void) encodeWithCoder: (NSCoder *) coder {
-    [coder encodeObject: _identifier forKey: @"identifier"];
-    [coder encodeObject: _actions forKey: @"actions"];
-    [coder encodeObject: _intentIdentifiers forKey: @"intentIdentifiers"];
-    [coder encodeInteger: _options forKey: @"options"];
-}
-
-- (instancetype) initWithCoder: (NSCoder *) coder {
-    self = [super init];
-    if (self) {
-        _identifier = [[coder decodeObjectOfClass: [NSString class] forKey: @"identifier"] copy];
-        _actions = [[coder decodeObjectOfClasses: [NSSet setWithObjects: [NSArray class], [UNNotificationAction class], nil] forKey: @"actions"] copy];
-        _intentIdentifiers = [[coder decodeObjectOfClasses: [NSSet setWithObjects: [NSArray class], [NSString class], nil] forKey: @"intentIdentifiers"] copy];
-        _options = [coder decodeIntegerForKey: @"options"];
-    }
-    return self;
-}
-
-- (NSString *) identifier { return _identifier; }
-- (NSArray<UNNotificationAction *> *) actions { return _actions ? _actions : [NSArray array]; }
-- (NSArray<NSString *> *) intentIdentifiers { return _intentIdentifiers ? _intentIdentifiers : [NSArray array]; }
-- (UNNotificationCategoryOptions) options { return _options; }
 
 @end

@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2017 Lubos Dolezel
- Copyright (C) 2026 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,33 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CoreMedia/CMBase.h>
-#import <CoreMedia/CMTime.h>
-#import <CoreMedia/CMTimeRange.h>
-#import <CoreGraphics/CGGeometry.h>
-#import <CoreGraphics/CGAffineTransform.h>
-#import <AVFoundation/AVAsynchronousKeyValueLoading.h>
-#import <AVFoundation/AVMediaFormat.h>
+#include <Foundation/Foundation.h>
 
-@class AVAsset;
-@class AVAssetTrackInternal;
-
-@interface AVAssetTrack : NSObject <AVAsynchronousKeyValueLoading> {
-@private
-    AVAssetTrackInternal *_assetTrack;
-}
-
-@property (nonatomic, readonly, assign) AVAsset *asset;
-@property (nonatomic, readonly) CMPersistentTrackID trackID;
-@property (nonatomic, readonly) AVMediaType mediaType;
-@property (nonatomic, readonly) CGSize naturalSize;
-@property (nonatomic, readonly) float nominalFrameRate;
-@property (nonatomic, readonly) CMTimeRange timeRange;
-@property (nonatomic, readonly, getter=isEnabled) BOOL enabled;
-@property (nonatomic, readonly, getter=isPlayable) BOOL playable;
-@property (nonatomic, readonly) NSArray *formatDescriptions;
-@property (nonatomic, readonly) CMTime minFrameDuration;
-@property (nonatomic, readonly) CGAffineTransform preferredTransform;
+@interface AVAssetTrack : NSObject
 
 @end

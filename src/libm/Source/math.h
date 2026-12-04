@@ -26,15 +26,11 @@
 #include "architecture/ppc/math.h"
 #elif (defined (__i386__) || defined( __x86_64__ ))
 #include "architecture/i386/math.h"
-#elif defined(__arm__) || defined(__arm64__)
+#elif defined(__arm__)
 #include "architecture/arm/math.h"
 #else
 #error Unknown architecture
 #endif
-
-#include <sys/cdefs.h>
-
-__BEGIN_DECLS
 
 struct __float2 { float __sinval; float __cosval; };
 struct __double2 { double __sinval; double __cosval; };
@@ -43,14 +39,5 @@ extern struct __float2 __sincosf_stret(float v);
 extern struct __double2 __sincos_stret(double v);
 extern struct __float2 __sincospif_stret(float v);
 extern struct __double2 __sincospi_stret(double v);
-
-extern float __exp10f(float);
-extern double __exp10(double);
-
-/* C23: rounds halfway cases to even, in any rounding direction */
-extern double roundeven(double);
-extern float roundevenf(float);
-
-__END_DECLS
 
 #endif /* __MATH_H__ */

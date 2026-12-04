@@ -17,14 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <AppKit/NSView.h>
+#include <Foundation/Foundation.h>
 
-@protocol IKDeviceBrowserViewDelegate;
-
-@interface IKDeviceBrowserView : NSView {
-    id<IKDeviceBrowserViewDelegate> _delegate;
-}
-
-@property (assign) id<IKDeviceBrowserViewDelegate> delegate;
+@interface IKDeviceBrowserView : NSObject
 
 @end

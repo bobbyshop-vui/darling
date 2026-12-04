@@ -17,28 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CoreMedia/CoreMedia.h>
-#import <CoreVideo/CoreVideo.h>
+#include <Foundation/Foundation.h>
 
-@class AVAssetWriterInput;
-
-// Appends CVPixelBuffers to a video input (the input encodes them, so its outputSettings are required).
-@interface AVAssetWriterInputPixelBufferAdaptor : NSObject {
-@private
-	id _internal;
-}
-
-+ (instancetype)assetWriterInputPixelBufferAdaptorWithAssetWriterInput:(AVAssetWriterInput *)input
-	sourcePixelBufferAttributes:(NSDictionary<NSString *, id> *)sourcePixelBufferAttributes;
-- (instancetype)initWithAssetWriterInput:(AVAssetWriterInput *)input
-	sourcePixelBufferAttributes:(NSDictionary<NSString *, id> *)sourcePixelBufferAttributes;
-
-@property (nonatomic, readonly) AVAssetWriterInput *assetWriterInput;
-@property (nonatomic, readonly) NSDictionary<NSString *, id> *sourcePixelBufferAttributes;
-// Created on first use, from the source attributes and the size in the input's output settings.
-@property (nonatomic, readonly) CVPixelBufferPoolRef pixelBufferPool;
-
-- (BOOL)appendPixelBuffer:(CVPixelBufferRef)pixelBuffer withPresentationTime:(CMTime)presentationTime;
+@interface AVAssetWriterInputPixelBufferAdaptor : NSObject
 
 @end

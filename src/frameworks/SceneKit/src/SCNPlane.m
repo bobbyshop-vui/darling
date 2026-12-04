@@ -18,39 +18,17 @@
 */
 
 #import <SceneKit/SCNPlane.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SCNPlane
 
-@synthesize width = _width;
-@synthesize height = _height;
-
-+ (instancetype)planeWithWidth:(double)width height:(double)height
-{
-    SCNPlane *plane = [[[self alloc] init] autorelease];
-    plane.width = width;
-    plane.height = height;
-    return plane;
-}
-
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

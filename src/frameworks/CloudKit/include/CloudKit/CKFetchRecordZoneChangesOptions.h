@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,23 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CloudKit/CKDefines.h>
-#import <CloudKit/CKServerChangeToken.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
+@interface CKFetchRecordZoneChangesOptions : NSObject
 
-// The per-zone settings of CKFetchRecordZoneChangesOperation before CKFetchRecordZoneChangesConfiguration.
-@interface CKFetchRecordZoneChangesOptions : NSObject <NSSecureCoding, NSCopying> {
-@private
-    CKServerChangeToken *_previousServerChangeToken;
-    NSUInteger _resultsLimit;
-    NSArray<CKRecordFieldKey> *_desiredKeys;
-}
-
-@property (nonatomic, copy, nullable) CKServerChangeToken *previousServerChangeToken;
-@property (nonatomic, assign) NSUInteger resultsLimit;
-@property (nonatomic, copy, nullable) NSArray<CKRecordFieldKey> *desiredKeys;
 @end
-
-NS_ASSUME_NONNULL_END

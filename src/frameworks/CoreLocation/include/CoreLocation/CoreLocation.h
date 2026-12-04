@@ -60,8 +60,9 @@
 #import <CoreLocation/_CLRangingPeerDistanceInternal.h>
 #import <CoreLocation/_CLRangingPeer.h>
 #import <CoreLocation/_CLRangingPeerDistance.h>
-#import <CoreLocation/CLError.h>
-#import <CoreLocation/CLErrorDomain.h>
+
+@protocol CLLocationManagerDelegate
+@end
 
 void* CLClientCreateIso6709Notation(void);
 void* CLClientCreateWithBundleIdentifierAndPath(void);
@@ -107,6 +108,8 @@ void* CLGetLocationDefault(void);
 void* CLGetStatusBarIconState(void);
 void* CLInternalPerformMigration(void);
 void* CLLocationCoordinate2DGetDistanceFrom(void);
+void* CLLocationCoordinate2DIsValid(void);
+void* CLLocationCoordinate2DMake(void);
 void* CLPingDaemon(void);
 void* CLSetLocationDefault(void);
 void* CLSetMapMatchingRouteHint(void);

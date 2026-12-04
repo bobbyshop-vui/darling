@@ -30,36 +30,7 @@ CMakeCache.txt
 Module.symvers
 
 # Directories where too much temp stuff may lay around
-# (anchored to the top level only -- this used to be unanchored and silently
-# ignored any "tests" directory anywhere in the tree, e.g. src/CoreAudio/**/tests/)
-/tests/*
-!/tests/adhoc-sign/
-!/tests/adhoc-sign/**
-!/tests/coreaudio/
-!/tests/coreaudio/**
-!/tests/launcher/
-!/tests/launcher/**
-!/tests/libm/
-!/tests/libm/**
-!/tests/mldr/
-!/tests/mldr/**
-!/tests/opencl/
-!/tests/opencl/**
-!/tests/opendirectory/
-!/tests/opendirectory/**
-!/tests/prefsd/
-!/tests/prefsd/**
-!/tests/shellspawn/
-!/tests/shellspawn/**
-!/tests/app-api-compat.py
-!/tests/appkit-app-api-compat.m
-!/tests/binfmt-config.py
-!/tests/binfmt-helper.py
-!/tests/binfmt-launcher.py
-!/tests/binfmt-stub.c
-!/tests/darling-desktop.py
-!/tests/fat-header-dependencies.py
-!/tests/darling-unit.cmake
+tests
 
 # The suggested build folder
 build
@@ -96,6 +67,7 @@ debian/darling-cli-python-common/
 debian/darling-pyobjc/
 debian/darling-ruby/
 debian/darling-perl/
+debian/darling-jsc-webkit-common/
 debian/darling-jsc/
 debian/darling-iokitd-cli-devenv-gui-common/
 debian/darling-cli-devenv-gui-stubs-common/
@@ -105,4 +77,3 @@ debian/*.substvars
 
 .idea
 cmake-build-*
-.worktrees/

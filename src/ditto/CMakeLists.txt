@@ -1,9 +1,8 @@
 project(ditto)
 
-add_darling_executable(ditto ditto.c)
-target_include_directories(ditto PRIVATE
-	${CMAKE_SOURCE_DIR}/src/external/libarchive/libarchive/libarchive
+install(FILES ditto DESTINATION libexec/darling/usr/bin
+	PERMISSIONS
+		OWNER_READ OWNER_WRITE OWNER_EXECUTE
+		GROUP_READ GROUP_EXECUTE
+		WORLD_READ WORLD_EXECUTE
 )
-target_link_libraries(ditto archive)
-
-install(TARGETS ditto DESTINATION libexec/darling/usr/bin)

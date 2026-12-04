@@ -20,20 +20,9 @@ struct load_results {
 	char* root_path;
 	size_t root_path_length;
 	unsigned long stack_top;
-	// size of the initial mapping below stack_top
-	unsigned long stack_map_size;
 	char* socket_path;
 	int kernfd;
 	int lifetime_pipe;
-
-	// seal the read-only segments of the images mldr maps (code_signing_gate())
-	bool seal_images;
-
-	// the main executable is arm64e (signs and authenticates pointers with the arm64e ABI)
-	bool arm64e;
-
-	// mldr turned the PAC keys off for this process; dyld is told through the apple vector
-	bool ptrauth_disabled;
 
 	size_t argc;
 	size_t envc;

@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2021 Lubos Dolezel
- Copyright (C) 2026 Darling developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -22,32 +21,14 @@
 
 @implementation UNNotificationTrigger
 
-@synthesize repeats = _repeats;
-
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (id)copyWithZone:(NSZone *)zone
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    UNNotificationTrigger *copy = [[[self class] allocWithZone:zone] init];
-    copy->_repeats = self.repeats;
-    return copy;
-}
-
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [coder encodeBool:_repeats forKey:@"repeats"];
-}
-
-- (instancetype)initWithCoder:(NSCoder *)coder
-{
-    self = [super init];
-    if (self) {
-        _repeats = [coder decodeBoolForKey:@"repeats"];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

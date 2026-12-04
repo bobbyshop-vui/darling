@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioSequencer.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioSequencer
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

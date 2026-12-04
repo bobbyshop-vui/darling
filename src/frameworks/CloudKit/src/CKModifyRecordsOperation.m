@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,38 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKModifyRecordsOperation.h>
 
 @implementation CKModifyRecordsOperation
 
-@synthesize recordsToSave = _recordsToSave;
-@synthesize recordIDsToDelete = _recordIDsToDelete;
-@synthesize savePolicy = _savePolicy;
-@synthesize clientChangeTokenData = _clientChangeTokenData;
-@synthesize atomic = _atomic;
-@synthesize perRecordProgressBlock = _perRecordProgressBlock;
-@synthesize perRecordCompletionBlock = _perRecordCompletionBlock;
-@synthesize modifyRecordsCompletionBlock = _modifyRecordsCompletionBlock;
-
-- (instancetype)init
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _atomic = YES;
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)initWithRecordsToSave:(NSArray<CKRecord *> *)records recordIDsToDelete:(NSArray<CKRecordID *> *)recordIDs
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if ((self = [self init])) {
-        _recordsToSave = [records copy];
-        _recordIDsToDelete = [recordIDs copy];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (void)_performWithError:(NSError *)error
-{
-    if (_modifyRecordsCompletionBlock)
-        _modifyRecordsCompletionBlock(nil, nil, error);
-}
 @end

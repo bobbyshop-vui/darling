@@ -19,10 +19,6 @@
 
 #include <Foundation/Foundation.h>
 
-// Values of the status string of the scanner status notifications (ICStatusNotificationKey).
-extern NSString* const ICScannerStatusWarmingUp;
-extern NSString* const ICScannerStatusWarmUpDone;
-
 @interface ICScannerDevice : NSObject
 
 @end

@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioUnitReverb.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioUnitReverb
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

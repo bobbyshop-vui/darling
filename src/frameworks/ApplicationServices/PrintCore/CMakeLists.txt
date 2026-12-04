@@ -21,16 +21,9 @@ add_framework(PrintCore
     SOURCES
         src/PrintCore.m
         src/PMInkChecker.m
-        src/PMSession.c
-        src/PMPaper.c
-        src/PMPageFormat.c
-        src/PMPrintSettings.c
 
     DEPENDENCIES
         system
         objc
         Foundation
-        CoreFoundation
-        CoreGraphics
-        CoreServices
 )

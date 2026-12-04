@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,31 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKDiscoverUserIdentitiesOperation.h>
 
 @implementation CKDiscoverUserIdentitiesOperation
 
-@synthesize userIdentityLookupInfos = _userIdentityLookupInfos;
-@synthesize userIdentityDiscoveredBlock = _userIdentityDiscoveredBlock;
-@synthesize discoverUserIdentitiesCompletionBlock = _discoverUserIdentitiesCompletionBlock;
-
-- (instancetype)init
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _userIdentityLookupInfos = @[];
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)initWithUserIdentityLookupInfos:(NSArray<CKUserIdentityLookupInfo *> *)userIdentityLookupInfos
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if ((self = [self init]))
-        _userIdentityLookupInfos = [userIdentityLookupInfos copy];
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (void)_performWithError:(NSError *)error
-{
-    if (_discoverUserIdentitiesCompletionBlock)
-        _discoverUserIdentitiesCompletionBlock(error);
-}
 @end

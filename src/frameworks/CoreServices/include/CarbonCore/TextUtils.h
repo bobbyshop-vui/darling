@@ -1,7 +1,6 @@
 #ifndef TEXTUTILS_H
 #define TEXTUTILS_H
 #include "MacTypes.h"
-#include <CarbonCore/TextCommon.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,14 +15,6 @@ void SetString(StringHandle handle, const Str255 str);
 void UpperString(Str255 str, Boolean diac);
 void upperstring(char* str, Boolean diac);
 
-#if !__LP64__
-StringHandle GetString(short stringID);
-void GetIndString(Str255 theString, short strListID, short itemIndex);
-void StripDiacritics(Ptr textPtr, short len, ScriptCode script);
-void UppercaseStripDiacritics(Ptr textPtr, short len, ScriptCode script);
-#endif
-long Munger(Handle h, long offset, const void* ptr1, long len1, const void* ptr2, long len2);
-
 void c2pstrcpy(Str255 dst, const char* src);
 void p2cstrcpy(char* dst, const Str255 src);
 void CopyPascalStringToC(const Str255 src, char* dst);
@@ -32,8 +23,6 @@ StringPtr c2pstr(char* str);
 StringPtr C2PStr(Ptr str);
 char* p2cstr(StringPtr str);
 Ptr P2CStr(StringPtr str);
-
-void OSTypeToCString(OSType theType, char* theString);
 
 #ifdef __cplusplus
 }

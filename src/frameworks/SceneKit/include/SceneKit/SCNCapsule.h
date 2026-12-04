@@ -17,16 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <SceneKit/SCNGeometry.h>
+#include <Foundation/Foundation.h>
 
-@interface SCNCapsule : SCNGeometry
-{
-    CGFloat _capRadius;
-    CGFloat _height;
-}
-
-+ (instancetype)capsuleWithCapRadius:(CGFloat)capRadius height:(CGFloat)height;
-@property (nonatomic) CGFloat capRadius;
-@property (nonatomic) CGFloat height;
+@interface SCNCapsule : NSObject
 
 @end

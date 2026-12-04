@@ -18,28 +18,51 @@
 */
 
 #import <UIFoundation/NSFontAssetRequest.h>
-#import <darling-stub-forwarding.h>
+#import <Foundation/NSMutableDictionary.h>
+#import <Foundation/NSProgress.h>
+#import <Foundation/NSValue.h>
+
+static NSMutableDictionary *NSFontAssetRequestProgresses;
 
 @implementation NSFontAssetRequest
 
+- (NSProgress *)progress
+{
+    @synchronized ([NSFontAssetRequest class]) {
+        if (NSFontAssetRequestProgresses == nil) {
+            NSFontAssetRequestProgresses = [[NSMutableDictionary alloc] init];
+        }
+
+        NSValue *key = [NSValue valueWithPointer: self];
+        NSProgress *progress = [NSFontAssetRequestProgresses objectForKey: key];
+        if (progress == nil) {
+            progress = [[NSProgress alloc] initWithParent: nil userInfo: nil];
+            [progress setTotalUnitCount: -1];
+            [NSFontAssetRequestProgresses setObject: progress forKey: key];
+            [progress release];
+            progress = [NSFontAssetRequestProgresses objectForKey: key];
+        }
+        return progress;
+    }
+}
+
+- (void)dealloc
+{
+    @synchronized ([NSFontAssetRequest class]) {
+        NSValue *key = [NSValue valueWithPointer: self];
+        [NSFontAssetRequestProgresses removeObjectForKey: key];
+    }
+    [super dealloc];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

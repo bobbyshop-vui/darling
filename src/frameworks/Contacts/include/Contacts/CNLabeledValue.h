@@ -17,38 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef CONTACTS_CNLABELEDVALUE_H
-#define CONTACTS_CNLABELEDVALUE_H
+#include <Foundation/Foundation.h>
 
-#import <Foundation/Foundation.h>
-
-NS_ASSUME_NONNULL_BEGIN
-
-// A contact property value (a phone number, an email address, ...) together with an optional label such as
-// "home" or "work". Instances are immutable: the labeledValueBySetting... methods return new objects.
-API_AVAILABLE(macos(10.11))
-@interface CNLabeledValue<ValueType : id <NSCopying, NSSecureCoding>> : NSObject <NSCopying, NSSecureCoding>
-
-// Unique among the labeled values of a device, so it can be used to find a previously known labeled value.
-@property (readonly, copy, NS_NONATOMIC_IOSONLY) NSString *identifier;
-@property (readonly, nullable, copy, NS_NONATOMIC_IOSONLY) NSString *label;
-@property (readonly, copy, NS_NONATOMIC_IOSONLY) ValueType value;
-
-- (instancetype)init NS_UNAVAILABLE;
-+ (instancetype)new NS_UNAVAILABLE;
-
-+ (instancetype)labeledValueWithLabel:(nullable NSString *)label value:(ValueType)value;
-- (instancetype)initWithLabel:(nullable NSString *)label value:(ValueType)value;
-
-// The new object keeps the identifier of the receiver.
-- (instancetype)labeledValueBySettingLabel:(nullable NSString *)label;
-- (instancetype)labeledValueBySettingValue:(ValueType)value;
-- (instancetype)labeledValueBySettingLabel:(nullable NSString *)label value:(ValueType)value;
-
-+ (NSString *)localizedStringForLabel:(NSString *)label;
+@interface CNLabeledValue : NSObject
 
 @end
-
-NS_ASSUME_NONNULL_END
-
-#endif

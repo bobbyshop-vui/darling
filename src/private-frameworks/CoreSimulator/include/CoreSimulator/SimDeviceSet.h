@@ -17,15 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
+#include <Foundation/Foundation.h>
 
 @interface SimDeviceSet : NSObject
-
-- (NSArray *)devices;
-- (NSDictionary *)devicesByUDID;
-- (NSArray *)availableDevices;
-- (NSArray *)devicePairs;
-- (NSDictionary *)devicePairsByUUID;
-- (NSString *)setPath;
 
 @end

@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,19 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CloudKit/CKNotification.h>
+#include <Foundation/Foundation.h>
 
-NS_ASSUME_NONNULL_BEGIN
-
-// Sent for a database subscription when the database changed.
-@interface CKDatabaseNotification : CKNotification {
-@private
-    CKDatabaseScope _databaseScope;
-}
-
-@property (nonatomic, readonly, assign) CKDatabaseScope databaseScope;
+@interface CKDatabaseNotification : NSObject
 
 @end
-
-NS_ASSUME_NONNULL_END

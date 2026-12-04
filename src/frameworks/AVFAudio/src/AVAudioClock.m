@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVAudioClock.h>
-#import "AVFAudioStub.h"
 
 @implementation AVAudioClock
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

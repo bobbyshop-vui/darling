@@ -21,49 +21,14 @@
 
 @implementation UNNotificationAction
 
-+ (BOOL) supportsSecureCoding {
-    return YES;
-}
-
-+ (instancetype) actionWithIdentifier: (NSString *) identifier
-                                title: (NSString *) title
-                              options: (UNNotificationActionOptions) options
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    UNNotificationAction *action = [[self alloc] init];
-    action->_identifier = [identifier copy];
-    action->_title = [title copy];
-    action->_options = options;
-    return [action autorelease];
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (void) dealloc {
-    [_identifier release];
-    [_title release];
-    [super dealloc];
+- (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
-
-- (id) copyWithZone: (NSZone *) zone {
-    return [self retain];
-}
-
-- (void) encodeWithCoder: (NSCoder *) coder {
-    [coder encodeObject: _identifier forKey: @"identifier"];
-    [coder encodeObject: _title forKey: @"title"];
-    [coder encodeInteger: _options forKey: @"options"];
-}
-
-- (instancetype) initWithCoder: (NSCoder *) coder {
-    self = [super init];
-    if (self) {
-        _identifier = [[coder decodeObjectOfClass: [NSString class] forKey: @"identifier"] copy];
-        _title = [[coder decodeObjectOfClass: [NSString class] forKey: @"title"] copy];
-        _options = [coder decodeIntegerForKey: @"options"];
-    }
-    return self;
-}
-
-- (NSString *) identifier { return _identifier; }
-- (NSString *) title { return _title; }
-- (UNNotificationActionOptions) options { return _options; }
 
 @end

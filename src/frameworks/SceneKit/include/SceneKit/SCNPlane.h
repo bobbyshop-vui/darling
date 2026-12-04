@@ -17,16 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <SceneKit/SCNGeometry.h>
+#include <Foundation/Foundation.h>
 
-@interface SCNPlane : SCNGeometry
-{
-    double _width;
-    double _height;
-}
-
-+ (instancetype)planeWithWidth:(double)width height:(double)height;
-@property (nonatomic) double width;
-@property (nonatomic) double height;
+@interface SCNPlane : NSObject
 
 @end

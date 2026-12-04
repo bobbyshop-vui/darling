@@ -21,31 +21,14 @@
 
 @implementation NSCollectionViewFlowLayoutInvalidationContext
 
-// QUIRK: a new context invalidates the delegate metrics and the attributes (both flags are YES), not nothing.
-// Not documented. Evidence: black-box observation on macOS 26.7.3 and 27.0.1 (tier 2).
-// Test: tests/appkit-collection-view-compositional-layout.m (darling-cocotron).
-- (instancetype) init {
-    if ((self = [super init]) != nil) {
-        _invalidateFlowLayoutDelegateMetrics = YES;
-        _invalidateFlowLayoutAttributes = YES;
-    }
-    return self;
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (BOOL) invalidateFlowLayoutDelegateMetrics {
-    return _invalidateFlowLayoutDelegateMetrics;
-}
-
-- (void) setInvalidateFlowLayoutDelegateMetrics: (BOOL) invalidate {
-    _invalidateFlowLayoutDelegateMetrics = invalidate;
-}
-
-- (BOOL) invalidateFlowLayoutAttributes {
-    return _invalidateFlowLayoutAttributes;
-}
-
-- (void) setInvalidateFlowLayoutAttributes: (BOOL) invalidate {
-    _invalidateFlowLayoutAttributes = invalidate;
+- (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

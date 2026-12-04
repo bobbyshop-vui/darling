@@ -94,13 +94,6 @@ void SetResInfo(Handle res, ResID theID, ConstStr255Param name);
 
 void AddResource(Handle data, ResType type, ResID resId, ConstStr255Param name);
 long GetResourceSizeOnDisk(Handle res);
-
-#if !__LP64__
-ResFileRefNum FSpOpenResFile(const FSSpec* spec, SInt8 permission);
-ResFileRefNum HOpenResFile(FSVolumeRefNum vRefNum, SInt32 dirID, ConstStr255Param fileName, SInt8 permission);
-void FSpCreateResFile(const FSSpec* spec, OSType creator, OSType fileType, ScriptCode scriptTag);
-void HCreateResFile(FSVolumeRefNum vRefNum, SInt32 dirID, ConstStr255Param fileName);
-#endif
 long GetMaxResourceSize(Handle res);
 
 void SetResAttrs(Handle res, ResAttributes attrs);
@@ -121,24 +114,13 @@ void SetResourceSize(Handle res, long size);
 
 ResFileRefNum FSOpenResFile(const FSRef* ref, SInt8 permission);
 void FSCreateResFile(const FSRef* parentDir, UniCharCount nameLength, const UniChar* name,
-	FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo, FSRef* newRef, FSSpecPtr newSpec);
+	FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalolgInfo, FSRef* newRef, FSSpecPtr* newSpec);
 OSErr FSCreateResourceFile(const FSRef* parentDir, UniCharCount nameLength, const UniChar* name,
 	FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalolgInfo,
 	UniCharCount forkNameLength, const UniChar* forkName,
 	FSRef* newRef, FSSpecPtr* newSpec);
 OSErr FSCreateResourceFork(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, UInt32 flags);
 OSErr FSOpenResourceFile(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, SInt8 permissions, ResFileRefNum* refNum);
-
-// Private SPI (signatures inferred from callers such as Font Book).
-// Opens a resource file read-only and makes it current; *mappedData is set to NULL (no mapping).
-OSErr FSOpenResourceFileMapped(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, void** mappedData, ResFileRefNum* refNum);
-
-typedef struct __RMMappedFile* RMMappedFileRef;
-OSErr RMNewMappedRefFromMappedFork(const void* forkData, UInt64 forkSize, RMMappedFileRef* mappedRef);
-ResourceCount RMGetResourceCount(RMMappedFileRef mappedRef, ResType type);
-void* RMGetIndexedResource(RMMappedFileRef mappedRef, ResType type, ResourceIndex index, void** resourceData, ResID* resourceID, StringPtr resourceName);
-UInt64 RMGetResourceSize(void* resource);
-void RMDisposeMappedFileRef(RMMappedFileRef mappedRef);
 
 // TODO: More 32-bit only crap
 

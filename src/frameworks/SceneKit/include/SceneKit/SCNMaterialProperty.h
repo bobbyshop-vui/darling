@@ -20,12 +20,5 @@
 #include <Foundation/Foundation.h>
 
 @interface SCNMaterialProperty : NSObject
-{
-    id _contents;
-    CGFloat _intensity;
-}
-
-@property (nonatomic, retain) id contents;
-@property (nonatomic) CGFloat intensity;
 
 @end

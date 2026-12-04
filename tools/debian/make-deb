@@ -4,43 +4,17 @@ set -e
 DATE=$(date +%Y%m%d)
 rm -f debian/changelog
 DISTRO=${DEB_DISTRO:-"$(lsb_release -cs)"}
-UPSTREAM_VERSION=0.1.${DATE}~${DISTRO}
-# A "3.0 (quilt)" source package needs a Debian revision in its version
-VERSION=${UPSTREAM_VERSION}-1
+VERSION=0.1.${DATE}~${DISTRO}
 EDITOR=true NAME="Darling build server" EMAIL=${DEB_EMAIL:-noreply@darlinghq.org} dch -u low -v ${VERSION} --create --distribution ${DISTRO} --package darling "Daily build"
 
-# --arch-only: only darling-core-native, the parts that run on Linux, for this host's architecture
-# --indep-only: only the architecture-independent packages (the Mach-O part)
-# Without an option, both.
-case "$1" in
---dsc)
+if [ "$1" = "--dsc" ]; then
     ARG='-S -d'
-    if [ -e "../darling_${UPSTREAM_VERSION}.orig.tar.xz" ]; then
-        rm ../darling_${UPSTREAM_VERSION}.orig.tar.xz
+    if [ -e "../darling_${VERSION}.orig.tar.xz" ]; then
+        rm ../darling_${VERSION}.orig.tar.xz
     fi
-    tar -cJf ../darling_${UPSTREAM_VERSION}.orig.tar.xz .
-    ;;
---arch-only)
-    ARG='-B'
-    ;;
---indep-only)
-    ARG='-A'
-    ;;
-"")
+    tar -cJf ../darling_${VERSION}.orig.tar.xz .
+else
     ARG='-b'
-    ;;
-*)
-    echo "usage: $0 [--dsc | --arch-only | --indep-only]" >&2
-    exit 2
-    ;;
-esac
+fi
 
-# debuild scrubs the environment, so the variables debian/rules reads from it
-# have to be named to survive: DARLING_BUILD_COMPONENTS and DARLING_BUILD_TYPE
-# pick the component set and the build type (see the comments on both in
-# debian/rules), and without preserving them a build meant to include webkit
-# would quietly fall back to the default set instead.
-debuild --preserve-envvar 'CCACHE_*' \
-        --preserve-envvar DARLING_BUILD_COMPONENTS \
-        --preserve-envvar DARLING_BUILD_TYPE \
-        --no-lintian -us -uc ${ARG}
+debuild --preserve-envvar 'CCACHE_*' --no-lintian -us -uc ${ARG}

@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/VoiceVerificationEndpointer.h>
-#import "AVFAudioStub.h"
 
 @implementation VoiceVerificationEndpointer
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

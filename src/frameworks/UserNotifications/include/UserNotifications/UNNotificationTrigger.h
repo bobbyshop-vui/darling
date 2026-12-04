@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2021 Lubos Dolezel
- Copyright (C) 2026 Darling developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,17 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef _USERNOTIFICATIONS_UNNOTIFICATIONTRIGGER_H_
-#define _USERNOTIFICATIONS_UNNOTIFICATIONTRIGGER_H_
+#include <Foundation/Foundation.h>
 
-#import <Foundation/Foundation.h>
-
-@interface UNNotificationTrigger : NSObject <NSCopying, NSSecureCoding> {
-    BOOL _repeats;
-}
-
-@property(readonly) BOOL repeats;
+@interface UNNotificationTrigger : NSObject
 
 @end
-
-#endif

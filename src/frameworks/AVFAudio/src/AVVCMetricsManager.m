@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVVCMetricsManager.h>
-#import "AVFAudioStub.h"
 
 @implementation AVVCMetricsManager
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

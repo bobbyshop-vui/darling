@@ -17,21 +17,11 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-
-@class SimDeviceSet;
+#include <Foundation/Foundation.h>
 
 @interface SimServiceContext : NSObject
 
-+ (instancetype)sharedServiceContextForDeveloperDir:(NSString *)developerDir error:(NSError **)error;
-
-- (NSArray *)supportedDeviceTypes;
-- (NSArray *)supportedRuntimes;
-- (NSDictionary *)supportedDeviceTypesByIdentifier;
-- (NSDictionary *)supportedRuntimesByIdentifier;
-- (NSArray *)allDeviceSets;
-- (NSArray *)allDeviceSetsWithError:(NSError **)error;
-- (SimDeviceSet *)defaultDeviceSetWithError:(NSError **)error;
-- (SimDeviceSet *)deviceSetWithPath:(NSString *)setPath error:(NSError **)error;
++ (instancetype)sharedServiceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error;
++ (instancetype)serviceContextForDeveloperDir: (NSString*)developerDir error: (NSError**)error;
 
 @end

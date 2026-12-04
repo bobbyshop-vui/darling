@@ -2,7 +2,6 @@
  This file is part of Darling.
 
  Copyright (C) 2021 Lubos Dolezel
- Copyright (C) 2026 Darling developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -22,59 +21,14 @@
 
 @implementation UNNotificationRequest
 
-@synthesize identifier = _identifier;
-@synthesize content = _content;
-@synthesize trigger = _trigger;
-
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-+ (instancetype)requestWithIdentifier:(NSString *)identifier
-                              content:(UNNotificationContent *)content
-                              trigger:(nullable UNNotificationTrigger *)trigger
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    UNNotificationRequest *request = [[[self alloc] init] autorelease];
-    request->_identifier = [identifier copy];
-    request->_content = [content copy];
-    request->_trigger = [trigger copy];
-    return request;
-}
-
-- (void)dealloc
-{
-    [_identifier release];
-    [_content release];
-    [_trigger release];
-    [super dealloc];
-}
-
-- (id)copyWithZone:(NSZone *)zone
-{
-    UNNotificationRequest *copy = [[[self class] allocWithZone:zone] init];
-    copy->_identifier = [self.identifier copyWithZone:zone];
-    copy->_content = [self.content copyWithZone:zone];
-    copy->_trigger = [self.trigger copyWithZone:zone];
-    return copy;
-}
-
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [coder encodeObject:_identifier forKey:@"identifier"];
-    [coder encodeObject:_content forKey:@"content"];
-    [coder encodeObject:_trigger forKey:@"trigger"];
-}
-
-- (instancetype)initWithCoder:(NSCoder *)coder
-{
-    self = [super init];
-    if (self) {
-        _identifier = [[coder decodeObjectOfClass:[NSString class] forKey:@"identifier"] copy];
-        _content = [[coder decodeObjectOfClass:[UNNotificationContent class] forKey:@"content"] copy];
-        _trigger = [[coder decodeObjectOfClass:[UNNotificationTrigger class] forKey:@"trigger"] copy];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

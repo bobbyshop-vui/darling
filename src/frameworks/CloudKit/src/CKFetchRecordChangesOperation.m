@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,31 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchRecordChangesOperation.h>
 
 @implementation CKFetchRecordChangesOperation
 
-@synthesize recordZoneID = _recordZoneID;
-@synthesize previousServerChangeToken = _previousServerChangeToken;
-@synthesize resultsLimit = _resultsLimit;
-@synthesize desiredKeys = _desiredKeys;
-@synthesize moreComing = _moreComing;
-@synthesize recordChangedBlock = _recordChangedBlock;
-@synthesize recordWithIDWasDeletedBlock = _recordWithIDWasDeletedBlock;
-@synthesize fetchRecordChangesCompletionBlock = _fetchRecordChangesCompletionBlock;
-
-- (instancetype)initWithRecordZoneID:(CKRecordZoneID *)recordZoneID previousServerChangeToken:(CKServerChangeToken *)previousServerChangeToken
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init])) {
-        _recordZoneID = [recordZoneID copy];
-        _previousServerChangeToken = [previousServerChangeToken copy];
-    }
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (void)_performWithError:(NSError *)error
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if (_fetchRecordChangesCompletionBlock)
-        _fetchRecordChangesCompletionBlock(nil, nil, error);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
+
 @end

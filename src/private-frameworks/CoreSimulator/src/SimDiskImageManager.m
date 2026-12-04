@@ -18,38 +18,17 @@
 */
 
 #import <CoreSimulator/SimDiskImageManager.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SimDiskImageManager
 
-+ (instancetype)sharedManager
-{
-    static SimDiskImageManager *shared = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        shared = [[SimDiskImageManager alloc] init];
-    });
-    return shared;
-}
-
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    DarlingStubForwardInvocation(self, anInvocation);
-}
-
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
-
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

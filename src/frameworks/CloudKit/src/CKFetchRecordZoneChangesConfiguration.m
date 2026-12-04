@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,42 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchRecordZoneChangesConfiguration.h>
 
 @implementation CKFetchRecordZoneChangesConfiguration
 
-@synthesize previousServerChangeToken = _previousServerChangeToken;
-@synthesize resultsLimit = _resultsLimit;
-@synthesize desiredKeys = _desiredKeys;
-
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)initWithCoder:(NSCoder *)coder
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    if ((self = [self init])) {
-        _previousServerChangeToken = [[coder decodeObjectOfClass:[CKServerChangeToken class] forKey:@"PreviousServerChangeToken"] copy];
-        _resultsLimit = (NSUInteger)[coder decodeIntegerForKey:@"ResultsLimit"];
-        _desiredKeys = [[coder decodeObjectOfClasses:[NSSet setWithObjects:[NSArray class], [NSString class], nil] forKey:@"DesiredKeys"] copy];
-    }
-    return self;
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [coder encodeObject:_previousServerChangeToken forKey:@"PreviousServerChangeToken"];
-    [coder encodeInteger:(NSInteger)_resultsLimit forKey:@"ResultsLimit"];
-    [coder encodeObject:_desiredKeys forKey:@"DesiredKeys"];
-}
-
-- (id)copyWithZone:(NSZone *)zone
-{
-    CKFetchRecordZoneChangesConfiguration *copy = [[[self class] allocWithZone:zone] init];
-    copy->_previousServerChangeToken = _previousServerChangeToken;
-    copy->_resultsLimit = _resultsLimit;
-    copy->_desiredKeys = _desiredKeys;
-    return copy;
-}
 @end

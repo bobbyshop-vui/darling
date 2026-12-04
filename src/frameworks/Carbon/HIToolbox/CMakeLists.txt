@@ -19,45 +19,19 @@ add_framework(HIToolbox
 
 	SOURCES
 		src/Keyboards.cpp
-		src/HIShortcuts.c
 		src/Events.cpp
-		src/ClassicEvents.c
-		src/ListManager.c
-		src/ScrapManager.c
 		src/CarbonEventsCore.c
-		src/CarbonEventQueue.c
-		src/CarbonEventLoop.c
-		src/CarbonEventStream.c
 		src/CarbonEvents.c
-		src/CarbonEventTargets.c
-		src/CarbonApplicationEvents.c
 		src/MacApplication.cpp
-		src/MacWindows.c
+		src/MacWindows.cpp
 		src/TextInputSources.mm
-		src/TextServices.c
 		src/IBCarbonRuntime.c
-		src/IBCarbonNib.c
-		src/IBCarbonWindows.c
-		src/Controls.c
-		src/Dialogs.c
-		src/TextEdit.c
-		src/Menus.c
-		src/MenusClassic.c
-		src/MenusFonts.c
-		src/MenuTracking.m
-		src/MouseTracking.c
 		src/HITheme.c
 		src/constants.c
+		src/XcodeLazySymbols.c
 
 	DEPENDENCIES
 		CoreFoundation
 		Foundation
-		CoreGraphics
-		CoreText
-		HIServices
-		CoreServices
-		QD
-		OpenGL
 		system
-		cxx
 )

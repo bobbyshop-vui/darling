@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,31 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKFetchRecordsOperation.h>
 
 @implementation CKFetchRecordsOperation
 
-@synthesize recordIDs = _recordIDs;
-@synthesize desiredKeys = _desiredKeys;
-@synthesize perRecordProgressBlock = _perRecordProgressBlock;
-@synthesize perRecordCompletionBlock = _perRecordCompletionBlock;
-@synthesize fetchRecordsCompletionBlock = _fetchRecordsCompletionBlock;
-
-- (instancetype)initWithRecordIDs:(NSArray<CKRecordID *> *)recordIDs
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    if ((self = [super init]))
-        _recordIDs = [recordIDs copy];
-    return self;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-+ (instancetype)fetchCurrentUserRecordOperation
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    return [[self alloc] init];
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
-- (void)_performWithError:(NSError *)error
-{
-    if (_fetchRecordsCompletionBlock)
-        _fetchRecordsCompletionBlock(nil, error);
-}
 @end

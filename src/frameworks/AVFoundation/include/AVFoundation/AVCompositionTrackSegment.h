@@ -17,29 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <CoreMedia/CMBase.h>
-#import <CoreMedia/CMTimeRange.h>
-#import <AVFoundation/AVAssetTrackSegment.h>
+#include <Foundation/Foundation.h>
 
-@interface AVCompositionTrackSegment : AVAssetTrackSegment {
-@private
-    NSURL *_sourceURL;
-    CMPersistentTrackID _sourceTrackID;
-}
-
-+ (instancetype)compositionTrackSegmentWithURL:(NSURL *)URL
-                                       trackID:(CMPersistentTrackID)trackID
-                               sourceTimeRange:(CMTimeRange)sourceTimeRange
-                               targetTimeRange:(CMTimeRange)targetTimeRange;
-+ (instancetype)compositionTrackSegmentWithTimeRange:(CMTimeRange)timeRange;
-- (instancetype)initWithURL:(NSURL *)URL
-                    trackID:(CMPersistentTrackID)trackID
-            sourceTimeRange:(CMTimeRange)sourceTimeRange
-            targetTimeRange:(CMTimeRange)targetTimeRange;
-- (instancetype)initWithTimeRange:(CMTimeRange)timeRange;
-
-@property (nonatomic, readonly) NSURL *sourceURL;
-@property (nonatomic, readonly) CMPersistentTrackID sourceTrackID;
+@interface AVCompositionTrackSegment : NSObject
 
 @end

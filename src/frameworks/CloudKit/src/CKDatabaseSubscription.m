@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Lubos Dolezel
+ Copyright (C) 2019 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,58 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import "CKInternal.h"
+#import <CloudKit/CKDatabaseSubscription.h>
 
 @implementation CKDatabaseSubscription
 
-+ (BOOL)supportsSecureCoding
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return YES;
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
-- (instancetype)init
+- (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    return [self initWithSubscriptionID:[[NSUUID UUID] UUIDString]];
-}
-
-- (instancetype)initWithSubscriptionID:(CKSubscriptionID)subscriptionID
-{
-    return [self _initWithSubscriptionID:subscriptionID];
-}
-
-- (instancetype)initWithCoder:(NSCoder *)coder
-{
-    if ((self = [super initWithCoder:coder]))
-        _recordType = [[coder decodeObjectOfClass:[NSString class] forKey:@"RecordType"] copy];
-    return self;
-}
-
-- (void)encodeWithCoder:(NSCoder *)coder
-{
-    [super encodeWithCoder:coder];
-    [coder encodeObject:_recordType forKey:@"RecordType"];
-}
-
-- (id)copyWithZone:(NSZone *)zone
-{
-    CKDatabaseSubscription *copy = [super copyWithZone:zone];
-    copy->_recordType = _recordType;
-    return copy;
-}
-
-- (CKSubscriptionType)subscriptionType
-{
-    return CKSubscriptionTypeDatabase;
-}
-
-- (CKRecordType)recordType
-{
-    return _recordType;
-}
-
-- (void)setRecordType:(CKRecordType)recordType
-{
-    _recordType = [recordType copy];
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
 }
 
 @end

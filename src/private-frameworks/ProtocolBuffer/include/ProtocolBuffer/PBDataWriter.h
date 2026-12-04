@@ -19,17 +19,11 @@
 
 #include <Foundation/Foundation.h>
 
-#import <ProtocolBuffer/PBDataReader.h>
+typedef int PBDataReaderMark;
 
 @class PBCodable;
 
-// Writes the Protocol Buffers wire format.
-@interface PBDataWriter : NSObject {
-@public
-	NSMutableData *_data;
-}
-
-@property (readonly) NSData *data;
+@interface PBDataWriter : NSObject
 
 @end
 

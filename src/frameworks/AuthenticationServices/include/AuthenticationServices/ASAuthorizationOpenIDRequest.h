@@ -17,8 +17,7 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/Foundation.h>
-#import <AuthenticationServices/ASAuthorization.h>
+#include <Foundation/Foundation.h>
 
 @interface ASAuthorizationOpenIDRequest : NSObject
 

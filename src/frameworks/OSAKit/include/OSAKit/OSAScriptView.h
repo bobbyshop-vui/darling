@@ -17,26 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <AppKit/AppKit.h>
+#include <Foundation/Foundation.h>
 
-@class OSAScriptAssistant;
-
-@interface OSAScriptView : NSTextView
-{
-    BOOL _usesScriptAssistant;
-    BOOL _usesTabs;
-    NSUInteger _tabWidth;
-    BOOL _wrapsLines;
-    BOOL _indentsWrappedLines;
-    NSUInteger _indentWidth;
-}
-
-@property (copy) NSString *source;
-@property BOOL usesScriptAssistant;
-@property BOOL usesTabs;
-@property NSUInteger tabWidth;
-@property BOOL wrapsLines;
-@property BOOL indentsWrappedLines;
-@property NSUInteger indentWidth;
+@interface OSAScriptView : NSObject
 
 @end

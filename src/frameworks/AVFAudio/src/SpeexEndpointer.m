@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/SpeexEndpointer.h>
-#import "AVFAudioStub.h"
 
 @implementation SpeexEndpointer
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation

@@ -18,13 +18,12 @@
 */
 
 #import <AVFAudio/AVMusicTrack.h>
-#import "AVFAudioStub.h"
 
 @implementation AVMusicTrack
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return AVAudioStubSignature(aSelector);
+    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
