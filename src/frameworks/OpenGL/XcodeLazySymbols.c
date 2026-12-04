@@ -32,3 +32,15 @@ void glFlushRenderAPPLE(void)
 {
 	glFlush();
 }
+
+void *CGLBackDispatch(CGLContextObj context)
+{
+	(void) context;
+	return NULL;
+}
+
+void *CGLFrontDispatch(CGLContextObj context)
+{
+	(void) context;
+	return NULL;
+}
