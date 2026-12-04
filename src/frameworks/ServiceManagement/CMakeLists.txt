@@ -21,6 +21,7 @@ add_framework(ServiceManagement
 	  ServiceManagement.c
 	  SMAppService.m
 	  SMLegacy.m
+	  XcodeLazySymbols.c
 
 	DEPENDENCIES
 		system

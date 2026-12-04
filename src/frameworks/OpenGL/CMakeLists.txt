@@ -30,6 +30,7 @@ add_framework(OpenGL
         CGLCopyContext.c
         gl_exports.c
         gl_trampolines.c
+        XcodeLazySymbols.c
 
     DEPENDENCIES
         system
