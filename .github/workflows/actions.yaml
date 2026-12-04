@@ -4,7 +4,8 @@ on: [push, pull_request]
 
 jobs:
   build-deb:
-    runs-on: ubuntu-latest
+    # pin 24.04: ubuntu-latest (26.04) dpkg rejects this source package ("non-native package version does not contain a revision")
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -36,7 +37,7 @@ jobs:
         path: dist/
 
   build-dsc:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -62,7 +63,7 @@ jobs:
         path: source/
 
   create-source-artifact:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
