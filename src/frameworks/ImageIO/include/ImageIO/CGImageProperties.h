@@ -16,6 +16,9 @@ IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPixelWidth;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyOrientation;
 
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTIFFDictionary;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTIFFCompression;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTGADictionary;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTGACompression;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyExifDictionary;
 
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyTIFFXResolution;
