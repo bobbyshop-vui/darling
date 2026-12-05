@@ -36,3 +36,13 @@ const CFStringRef kCGImagePropertyProfileName = CFSTR("ProfileName"); // guessed
 
 const CFStringRef kCGImagePropertyAPNGDelayTime = CFSTR("APNGDelayTime"); // ditto
 const CFStringRef kCGImagePropertyAPNGLoopCount = CFSTR("APNGLoopCount"); // ditto
+
+const CFStringRef kCGImagePropertyPNGXPixelsPerMeter = CFSTR("XPixelsPerMeter");
+const CFStringRef kCGImagePropertyPNGYPixelsPerMeter = CFSTR("YPixelsPerMeter");
+
+const CFStringRef kCGImagePropertyJFIFDictionary = CFSTR("{JFIF}");
+const CFStringRef kCGImagePropertyJFIFVersion = CFSTR("JFIFVersion");
+const CFStringRef kCGImagePropertyJFIFXDensity = CFSTR("XDensity");
+const CFStringRef kCGImagePropertyJFIFYDensity = CFSTR("YDensity");
+const CFStringRef kCGImagePropertyJFIFDensityUnit = CFSTR("DensityUnit");
+const CFStringRef kCGImagePropertyJFIFIsProgressive = CFSTR("IsProgressive");

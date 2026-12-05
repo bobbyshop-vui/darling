@@ -21,4 +21,6 @@
 
 @interface NSLayoutManager : NSObject
 
+- (NSUInteger)glyphIndexForCharacterAtIndex:(NSUInteger)charIndex;
+
 @end

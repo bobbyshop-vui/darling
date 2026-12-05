@@ -21,6 +21,11 @@
 
 @implementation NSLayoutManager
 
+- (NSUInteger)glyphIndexForCharacterAtIndex:(NSUInteger)charIndex
+{
+    return charIndex;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [NSMethodSignature signatureWithObjCTypes: "v@:"];
