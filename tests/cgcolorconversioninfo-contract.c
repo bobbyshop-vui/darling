@@ -24,7 +24,13 @@ int main(void) {
     CGColorConversionInfoRef conversion =
             CGColorConversionInfoCreateWithOptions(source, destination, NULL);
     assert(conversion != NULL);
-    assert(CFGetTypeID((CFTypeRef)conversion) == CGColorConversionInfoGetTypeID());
+    CFTypeID conversionType = CGColorConversionInfoGetTypeID();
+    assert(conversionType != 0);
+    assert(CFGetTypeID((CFTypeRef)conversion) == conversionType);
+    CGColorConversionInfoRef retained = CGColorConversionInfoRetain(conversion);
+    assert(retained == conversion);
+    assert(CFGetTypeID((CFTypeRef)retained) == conversionType);
+    CGColorConversionInfoRelease(retained);
     CGColorConversionInfoRelease(conversion);
 
     const void *keys[] = { kCGColorConversionBlackPointCompensation };

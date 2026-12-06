@@ -52,6 +52,7 @@ Module.symvers
 !/tests/src/appkit_textview_change_font_undo.m
 !/tests/src/appkit_textview_change_font_typing_attributes.m
 !/tests/src/appkit_textview_underline_toggle.m
+!/tests/src/nstablecolumn_resizing_mask_contract.m
 !/tests/src/x11_fixed_window_size_contract.m
 !/tests/src/x11_fixed_window_size_contract_x11.c
 !/tests/src/x11_size_hint_conversion.c
