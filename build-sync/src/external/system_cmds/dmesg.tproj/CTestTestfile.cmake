@@ -1,6 +1,0 @@
-# CMake generated Testfile for 
-# Source directory: /home/bobby/darling/src/external/system_cmds/dmesg.tproj
-# Build directory: /home/bobby/darling/build-sync/src/external/system_cmds/dmesg.tproj
-# 
-# This file includes the relevant testing commands required for 
-# testing this directory and lists subdirectories to be tested as well.

@@ -1,6 +1,0 @@
-# CMake generated Testfile for 
-# Source directory: /home/bobby/darling/src/external/perl/5.18
-# Build directory: /home/bobby/darling/build-sync/src/external/perl/5.18
-# 
-# This file includes the relevant testing commands required for 
-# testing this directory and lists subdirectories to be tested as well.
