@@ -1,6 +1,0 @@
-dyld
-python2.7
-ruby
-perl5.18
-perl5.28
-securityd
