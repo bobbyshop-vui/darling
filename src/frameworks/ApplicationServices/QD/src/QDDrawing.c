@@ -1469,6 +1469,7 @@ Boolean QDPortConvert(struct QDPort *p, const PixMap *format)
 	p->rowBytes = rowBytes;
 	p->pixMap = target.pixMap;
 	p->pixMap.rowBytes = (short) (0x8000 | (rowBytes & 0x3FFF));
+	QDPortSyncBitMapView(p);
 	if (wasMapped)
 		QDPortUpdateScreenMapping(p);
 	return true;
@@ -1516,6 +1517,22 @@ Boolean _QDFlushDirtyPorts(void)
 			deferred = true;
 	}
 	return deferred;
+}
+
+// The window ports that QuickDraw drew into or that have a dirty region, and no others, flushed now (the program of the classic launcher
+// reads the screen's memory after a call that drew, and the screen shows the ports' buffers once they are flushed)
+Boolean _QDFlushChangedPorts(void)
+{
+	Boolean flushed = false;
+	for (struct QDPort *p = gPorts; p; p = p->next) {
+		if (!p->isWindowPort || p->pixMapOverride)
+			continue;
+		if (p->changed || (p->dirtyRgn != NULL && !EmptyRgn(p->dirtyRgn))) {
+			QDFlushPortBuffer((CGrafPtr) p, NULL);
+			flushed = true;
+		}
+	}
+	return flushed;
 }
 
 #endif /* !__LP64__ */

@@ -26,8 +26,8 @@ that is part of this repository itself and not under the GNU GPL 3.0 is listed h
 - Licence: GNU LGPL version 3, or Creative Commons Attribution-Share Alike 3.0 United States
   (`src/Finder/COPYING.Adwaita`, `src/DiskImageMounter/COPYING.Adwaita`).
 - Use: the build makes each application's `.icns` from its iconset, installed in the application
-  bundle in the prefix; DiskImageMounter's images are also installed on the host in the hicolor icon
-  theme as `org.darlinghq.Darling.DiskImageMounter.png`.
+  bundle in the prefix. The same images are installed on the host in the hicolor icon theme as
+  `org.darlinghq.Darling.Finder.png` and `org.darlinghq.Darling.DiskImageMounter.png`.
 
 ## Adwaita icon theme, `src/external/cocotron/AppKit/SystemSymbols` and `SystemImages`
 
@@ -123,3 +123,97 @@ is Darling's own sources built for ppc.
   `objc4-371.2` (the ppc register use and `marg_list` layout, for the newly written `objc-msg-ppc.s`), `CF-476.18` (which
   functions existed on 10.5) and `dyld-96.2`.
 
+## FEX, `src/startup/mldr/emu/fex/darling_fexcore_*` and the `libdarling-fexcore.so` shim
+
+- Copyright (c) 2019 Ryan Houdek <Sonicadvance1@gmail.com>.
+- Source: <https://github.com/FEX-Emu/FEX>, commit 8e95a994a.
+- Adapted into this repository: `darling_fexcore_signals.cpp` and `darling_fexcore_sigframe.cpp` (from
+  `Source/Tools/LinuxEmulation/LinuxSyscalls/SignalDelegator.cpp` and
+  `SignalDelegator/GuestFramesManagement.cpp`: guest signal frame setup and restore, the host context
+  saved around a guest handler, signal deferral), `darling_fexcore_sigstack.cpp` (the per-thread host
+  signal stack that a handler finds its thread from, after `SignalDelegator::RegisterTLSState`) and
+  `darling_fexcore_adapter.cpp` (the call-return stack and GDT setup of a new thread, after
+  `Source/Tools/LinuxEmulation/LinuxSyscalls/ThreadManager.cpp`). The reset of the call-return stack
+  pointer when it faults on a guard page, in `darling_fexcore_signals.cpp` and `emu_signal_checks.h`, is
+  after `SyscallHandler::HandleSegfault` in `Source/Tools/LinuxEmulation/LinuxSyscalls/SyscallsSMCTracking.cpp`.
+- Compiled into the shim from the FEX tree it is built against, unmodified: FEXCore's static libraries,
+  `FEXCore/Source/Utils/AllocatorHooks.cpp`, `Source/Common/HostFeatures.cpp`, `Source/Common/CPUInfo.cpp`,
+  `Source/Common/Linux/LinuxVersion.cpp`, and the headers `Source/Tools/LinuxEmulation/ArchHelpers/MContext.h`
+  and `UContext.h`. FEXCore links FEX's bundled cephes (BSD, `External/cephes/LICENSE`) and Berkeley
+  SoftFloat 3e (BSD 3-clause, notice in its source files).
+- Shipped: a build with `-DWITH_FEXCORE=ON` installs this file, FEX's `LICENSE` and cephes' `LICENSE`
+  under `usr/share/licenses/darling-fexcore` in the Darling prefix, next to the shim's package contents.
+- Licence: MIT:
+
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+  > associated documentation files (the "Software"), to deal in the Software without restriction,
+  > including without limitation the rights to use, copy, modify, merge, publish, distribute,
+  > sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+  > furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or
+  > substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+  > NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  > NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+  > OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## dlmalloc, `src/startup/mldr/emu/dlmalloc/malloc.c`
+
+- What: Doug Lea's malloc, version 2.8.6, unmodified. mldr compiles it into `emu/emu_lowheap32.c`, which configures it
+  to take its memory from the i386 guest allocator below 4 GiB.
+- Upstream: <https://gee.cs.oswego.edu/pub/misc/malloc.c> (SHA-256 of the imported file:
+  `be7be56b40b4b31417e74e77687f9b96127ea6cae534cf236aee40a4c739508d`).
+- Licence: MIT No Attribution (MIT-0). It was public domain (CC0) before Doug Lea re-licensed it in 2023.
+  Copyright 2023 Doug Lea.
+
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  > documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  > the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  > permit persons to whom the Software is furnished to do so.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  > THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  > AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  > TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  > SOFTWARE.
+
+## Swift System, `src/external/swift-system` (submodule)
+
+- Source: <https://github.com/apple/swift-system>, tag `1.4.0`, commit
+  `c8a44d836fe7913603e246acab7c528c2e780168`.
+- Copyright (c) Apple Inc. and the Swift System project authors. Apache License 2.0 with Runtime Library
+  Exception (`LICENSE.txt`).
+- Built as `/usr/lib/swift/libswiftSystem.dylib`. The build adapts the Mach import in a copy of
+  `MachPort.swift`. The source checkout retains its original notices and the build installs
+  `LICENSE.txt` under `share/licenses/darling-swift-system`.
+
+## SwiftUI sources, `src/external/OpenSwiftUI` and its companions (submodules)
+
+Not part of this repository's own files; listed here because `SwiftUI.framework` is built from them
+(`src/external/swift/overlays/OpenSwiftUI/README.md`). Each is a repository of the darlinghq
+organisation: `main` is the upstream history, `master` is upstream plus Darling's changes as commits.
+
+- `OpenSwiftUI`, `OpenAttributeGraph`, `OpenRenderBox`, `OpenObservation`, `OpenCoreGraphics`:
+  <https://github.com/OpenSwiftUIProject>, MIT licence (`LICENSE` in each; copyright Kyle-Ye).
+  OpenSwiftUI's `CREDITS.md` names the further sources it contains (Respring, MIT, and header
+  material from Apple Open Source projects under the APSL).
+- `swift-log`: <https://github.com/apple/swift-log>, Apache License 2.0 (`LICENSE.txt`, `NOTICE.txt`).
+- `swift-runtime-headers`: a subset of the headers of <https://github.com/swiftlang/swift>, tag
+  `swift-6.3.3-RELEASE`, unmodified; Apache License 2.0 with the Runtime Library Exception
+  (`LICENSE.txt`).
+
+## Dynarmic (optional ARM64 emulator backend)
+
+- Source: <https://github.com/x86sim/dynarmic>, commit
+  `e3ab5d90af011e68dbe6bcca78b95a80d6e8b35c`, pinned in `src/external/dynarmic`
+  through the unmodified <https://github.com/darlinghq/dynarmic> fork.
+- Dynarmic license: 0BSD. Copyright (C) 2017 merryhime <git@mary.rs>. Individual
+  copyright notices and license terms are in Dynarmic's source tree.
+- The x86-64 build uses Boost headers (Boost Software License 1.0), fmt (MIT),
+  mcl (MIT), robin-map (MIT), Xbyak (BSD-3-Clause), Zydis (MIT), and Zycore
+  (MIT). Darling uses the system fmt package. The Dynarmic repository pins
+  the bundled versions of the other dependencies, and each
+  dependency carries its own license and copyright notices.

@@ -23,8 +23,12 @@ jobs:
     - run: echo "Approved"
 
   build-deb:
-    # pin 24.04: ubuntu-latest (26.04) dpkg rejects this source package ("non-native package version does not contain a revision")
-    runs-on: ubuntu-24.04
+    needs: approval
+    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
+    # The Architecture: all packages (the Mach-O part, with i386, x86_64 and
+    # arm64 slices) and the amd64 darling-core-native.
+    name: Build DEBs
+    runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -138,7 +142,9 @@ jobs:
       run: python3 tests/deb-file-overlaps.py dist/*.deb
 
   build-dsc:
-    runs-on: ubuntu-24.04
+    needs: approval
+    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
+    runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -192,7 +198,7 @@ jobs:
         path: source/
 
   create-source-artifact:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
