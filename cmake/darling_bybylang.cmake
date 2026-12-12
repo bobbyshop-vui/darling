@@ -160,11 +160,11 @@ macro(darling_bybylang_library name)
 	endif ()
 	set_source_files_properties("${_shim_obj}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 
-	# 4. Darling's toolchain compiles the generated C and links the library.
+	# 4. The generated C, compiled for the Darwin target and linked by the tree's own toolchain.
 	#
-	# This is done here rather than through add_darling_library(): that helper builds every slice
-	# the tree is configured for, and the generated C is 64-bit only (Nim's code generation, and
-	# the fragile i386 Objective-C ABI in the shim). One target, one slice.
+	# One slice only: the C is what Nim generated for x86_64, and the shim uses the non-fragile
+	# Objective-C ABI (ivars on an @implementation) that the fragile i386 ABI does not have. That
+	# is why this does not go through add_darling_library(), which builds every configured slice.
 	set(_ld64 "${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/ld64/src/${APPLE_TARGET_TRIPLET_PRIMARY}-ld")
 	set(_sdk "${CMAKE_SOURCE_DIR}/${DARLING_SDK_RELATIVE_PATH}")
 	set(_byby_objs "")
@@ -188,54 +188,28 @@ macro(darling_bybylang_library name)
 		list(APPEND _byby_objs "${_byby_o}")
 	endforeach ()
 
-	set(_byby_install_name "${name}")
+	set(_byby_install_name "/usr/lib/lib${name}.dylib")
 	if (_b_INSTALL_NAME)
 		set(_byby_install_name "${_b_INSTALL_NAME}")
-	else ()
-		set(_byby_install_name "/usr/lib/lib${name}.dylib")
 	endif ()
 
-	# The installed image supplies the frameworks the library links against, and the Metal pair
-	# built here is what has this tree's API.
-	set(_byby_image "${CMAKE_INSTALL_PREFIX}/libexec/darling")
-	set(_byby_link_opts "")
-	foreach (_byby_lib IN LISTS _b_LIBRARIES)
-		if (_byby_lib STREQUAL "system")
-			# link against libSystem, which is named on the link line itself
-			continue()
-		elseif (_byby_lib MATCHES "^-")
-			list(APPEND _byby_link_opts "${_byby_lib}")
-		elseif (IS_ABSOLUTE "${_byby_lib}")
-			list(APPEND _byby_link_opts "${_byby_lib}")
-		else ()
-			# a framework or library name: -framework X / -lX
-			if (EXISTS "${CMAKE_BINARY_DIR}/src/external/metal/${_byby_lib}")
-				list(APPEND _byby_link_opts "${CMAKE_BINARY_DIR}/src/external/metal/${_byby_lib}")
-			else ()
-				list(APPEND _byby_link_opts "-framework" "${_byby_lib}")
-			endif ()
-		endif ()
-	endforeach ()
-
-	set(_byby_dylib "${_gen}/lib${name}.dylib")
-	add_custom_command(
-		OUTPUT "${_byby_dylib}"
-		COMMAND "${CMAKE_C_COMPILER}" -target x86_64-apple-darwin20
-			-fuse-ld="${_ld64}" -dynamiclib
-			-install_name "${_byby_install_name}"
-			-compatibility_version 1.0.0 -current_version 1.0.0
-			-o "${_byby_dylib}" ${_byby_objs} "${_shim_obj}"
-			${_byby_link_opts}
-			-F "${_byby_image}/System/Library/Frameworks"
-			-F "${_byby_image}/System/Library/PrivateFrameworks"
-			-L "${_byby_image}/usr/lib" -L "${_byby_image}/usr/lib/system"
-			-lSystem
-		DEPENDS ${_byby_objs} "${_shim_obj}"
-		COMMENT "bybylang: linking lib${name}.dylib")
-
-	add_custom_target(${name} ALL DEPENDS "${_byby_dylib}")
+	add_library(${name} SHARED ${_byby_objs} "${_shim_obj}")
+	# The inputs are objects the rules above produce, so no source names the language.
+	set_target_properties(${name} PROPERTIES
+		SUFFIX ".dylib"
+		PREFIX "lib"
+		NO_SONAME TRUE
+		LINKER_LANGUAGE C)
+	set_property(TARGET ${name} APPEND_STRING PROPERTY
+		LINK_FLAGS " ${CMAKE_SHARED_LINKER_FLAGS} -nostdlib")
+	set_property(TARGET ${name} APPEND_STRING PROPERTY
+		LINK_FLAGS " -Wl,-dylib_install_name,${_byby_install_name} ")
+	set_property(TARGET ${name} APPEND_STRING PROPERTY
+		LINK_FLAGS " -Wl,-compatibility_version,1.0.0 -Wl,-current_version,1.0.0 ")
+	use_ld64(${name})
+	target_link_libraries(${name} ${_b_LIBRARIES})
 
 	if (_b_INSTALL)
-		install(FILES "${_byby_dylib}" DESTINATION "${_b_INSTALL}")
+		install(TARGETS ${name} DESTINATION "${_b_INSTALL}")
 	endif ()
 endmacro()

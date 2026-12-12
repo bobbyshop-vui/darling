@@ -21,6 +21,7 @@ if (DARLING_BYBYLANG)
 		SOURCE rosetta.bybylang
 		INSTALL_NAME "/usr/lib/libRosettaByby.dylib"
 		LIBRARIES system Foundation Metal MetalPerformanceShaders
-			"${CMAKE_BINARY_DIR}/src/external/compiler-rt/lib/builtins/libclang_rt.osx.a"
+			# the availability check the generated code calls
+			clang_rt_osx
 		INSTALL libexec/darling/usr/lib)
 endif ()
