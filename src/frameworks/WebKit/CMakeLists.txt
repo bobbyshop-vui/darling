@@ -20,7 +20,6 @@ add_framework(WebKit
 
     SOURCES
         src/WebKit.m
-        src/WebKitConstants.m
         src/_WKActivatedElementInfo.m
         src/_WKApplicationManifest.m
         src/_WKAttachmentDisplayOptions.m
@@ -49,10 +48,20 @@ add_framework(WebKit
         src/_WKWebsiteDataStore.m
         src/_WKWebsiteDataStoreConfiguration.m
         src/_WKWebsitePolicies.m
-        src/DOMCSSStyleRule.m
-        src/DOMCSSStyleSheet.m
+        src/DOMCharacterData.m
+        src/DOMComment.m
         src/DOMElement.m
-        src/DOMHTMLBodyElement.m
+        src/DOMHTMLAnchorElement.m
+        src/DOMHTMLAreaElement.m
+        src/DOMHTMLElement.m
+        src/DOMHTMLHeadingElement.m
+        src/DOMHTMLImageElement.m
+        src/DOMHTMLInputElement.m
+        src/DOMHTMLLinkElement.m
+        src/DOMHTMLMetaElement.m
+        src/DOMHTMLOptionElement.m
+        src/DOMHTMLScriptElement.m
+        src/DOMHTMLTextAreaElement.m
         src/DOMNode.m
         src/DOMObject.m
         src/DOMRange.m

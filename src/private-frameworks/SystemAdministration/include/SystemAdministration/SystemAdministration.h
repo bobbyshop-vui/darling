@@ -17,11 +17,16 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#ifndef _SystemAdministration_H_
-#define _SystemAdministration_H_
-
 #import <Foundation/Foundation.h>
 
-#import <SystemAdministration/ADMUser.h>
+// Classes referenced by Migration Assistant (ADMUser) and VoiceOver Utility
+// (AdminAuthenticator, UserUtilities). Every message is answered with nil/0.
 
-#endif
+@interface ADMUser : NSObject
+@end
+
+@interface AdminAuthenticator : NSObject
+@end
+
+@interface UserUtilities : NSObject
+@end

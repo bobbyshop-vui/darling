@@ -19,15 +19,12 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <CoreServices/FileManager.h>
 #include <CarbonCore/Folders.h>
-#include "MacFileAttributes.h"
-#include <array>
-#include <cstddef>
+#include <CarbonCore/Files.h>
 #include <cstdlib>
 #include <string>
 #include <cstring>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <sys/xattr.h>
 #include <unistd.h>
 #include <algorithm>
 #include <memory>
@@ -57,58 +54,16 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #define STUB() printf("STUB %s\n", __PRETTY_FUNCTION__);
 
-// Match the layout used by clients built with Apple's CarbonCore headers.
-static_assert(offsetof(FSCatalogInfo, rsrcLogicalSize) == (sizeof(void*) == 8 ? 124 : 120));
-static_assert(sizeof(FSCatalogInfo) == (sizeof(void*) == 8 ? 148 : 144));
-
-namespace {
-
-constexpr FSCatalogInfoBitmap finderInfoBits = kFSCatInfoFinderInfo | kFSCatInfoFinderXInfo;
-using FinderInfo = std::array<uint8_t, 32>;
-
-int readFinderInfo(int fd, FinderInfo& info)
-{
-	ssize_t size = fgetxattr(fd, Darling::finderInfoAttribute, info.data(), info.size(), 0, 0);
-	if (size >= 0 || Darling::fileAttributeMissing(errno) || errno == ENOTSUP)
-		return 0;
-	return errno;
-}
-
-OSErr getCatalogForkInfo(const char* path, FSCatalogInfoBitmap flags, FSCatalogInfo* info)
-{
-	int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-	if (fd < 0)
-		return Darling::macFileError(errno);
-
-	int error = 0;
-	if (flags & finderInfoBits) {
-		FinderInfo finder{};
-		error = readFinderInfo(fd, finder);
-		if (!error && (flags & kFSCatInfoFinderInfo))
-			std::memcpy(info->finderInfo, finder.data(), sizeof(info->finderInfo));
-		if (!error && (flags & kFSCatInfoFinderXInfo))
-			std::memcpy(info->extFinderInfo, finder.data() + sizeof(info->finderInfo), sizeof(info->extFinderInfo));
-	}
-	if (!error && (flags & kFSCatInfoRsrcSizes)) {
-		ssize_t size = fgetxattr(fd, Darling::resourceForkAttribute, nullptr, 0, 0, 0);
-		if (size >= 0)
-			info->rsrcLogicalSize = info->rsrcPhysicalSize = size;
-		else if (!Darling::fileAttributeMissing(errno) && errno != ENOTSUP)
-			error = errno;
-	}
-	close(fd);
-	return Darling::macFileError(error);
-}
-
-}
-
 // Is the current user member of the specified group?
 static bool hasgid(gid_t gid);
 
 
+// A symbolic link at the end of the path is followed: the reference is to the item it leads to, and a link that
+// leads nowhere gives fnfErr (macOS 10.14.4 and 26.7.3). kFSPathMakeRefDoNotFollowLeafSymlink refers to the link
+// itself. Test: tests/src/fsref_follow_symlink.c
 OSStatus FSPathMakeRef(const uint8_t* path, FSRef* fsref, Boolean* isDirectory)
 {
-	return FSPathMakeRefWithOptions(path, kFSPathMakeRefDoNotFollowLeafSymlink, fsref, isDirectory); 
+	return FSPathMakeRefWithOptions(path, 0, fsref, isDirectory);
 }
 
 OSStatus FSPathMakeRefWithOptions(const uint8_t* path, long options, FSRef* fsref, Boolean* isDirectory)
@@ -232,12 +187,82 @@ OSStatus FSRefMakePath(const FSRef* fsref, uint8_t* path, uint32_t maxSize)
 	return noErr;
 }
 
-OSErr FSGetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap infoBits, FSCatalogInfo* infoOut, HFSUniStr255* nameOut, FSSpecPtr fsspec, FSRef* parentDir)
+// Darling presents the root file system as the one volume (see FileManagerInternal.h for its reference
+// number and name).
+
+// Node IDs of directories handed out by FSGetCatalogInfo, so that a directory ID can be turned
+// back into a path (PBMakeFSRefSync). Only directories this process has looked at can be found.
+static std::map<uint32_t, std::string> g_dirNodeIDs;
+static std::mutex g_dirNodeIDsLock;
+
+// The catalog node IDs below kFirstUserNodeID are reserved: the parent of the root (fsRtParID, 1), the root directory
+// (fsRtDirID, 2) and the files of the volume's own structures (Apple Technical Note TN1150, "Reserved CNIDs"). An inode
+// number is not a catalog node ID of the right range: the root directory of a file system that is mounted below / has the
+// inode number 2 on most Linux file systems and 1 on others (procfs, sysfs, tmpfs), and would pass for the root of the
+// volume, and the roots of two such file systems have the same number. Such numbers are moved to a range above the inode
+// numbers that file systems hand out, with the device the file system is on mixed in, so that an item's ID never names a
+// reserved ID or another file system's root.
+static const uint32_t kFirstUserNodeID = 16;
+static const uint32_t kMovedNodeIDBase = 0x40000000;
+
+static uint32_t catalogNodeID(const struct stat& st)
+{
+	const uint32_t id = (uint32_t) st.st_ino;
+	if (id >= kFirstUserNodeID)
+		return id;
+	const uint32_t device = (uint32_t) (((uint64_t) st.st_dev * 2654435761u) >> 12) & 0x03FFFFFF;
+	return kMovedNodeIDBase + (device << 4) + id;
+}
+
+// The root directory has node ID fsRtDirID and parent ID fsRtParID; other items use their inode
+// number (catalogNodeID), the closest thing to a catalog node ID.
+void nodeIDsForPath(const std::string& path, const struct stat& st, uint32_t* nodeID, uint32_t* parentID)
+{
+	std::lock_guard<std::mutex> lock(g_dirNodeIDsLock);
+
+	if (path == "/")
+	{
+		*nodeID = fsRtDirID;
+		*parentID = fsRtParID;
+		g_dirNodeIDs[fsRtDirID] = path;
+		return;
+	}
+
+	*nodeID = catalogNodeID(st);
+	if (S_ISDIR(st.st_mode))
+		g_dirNodeIDs[*nodeID] = path;
+
+	size_t slash = path.find_last_of('/');
+	std::string parent = (slash == std::string::npos || slash == 0) ? std::string("/") : path.substr(0, slash);
+	struct stat pst;
+	if (parent == "/")
+	{
+		*parentID = fsRtDirID;
+		g_dirNodeIDs[fsRtDirID] = parent;
+	}
+	else if (::stat(parent.c_str(), &pst) == 0)
+	{
+		*parentID = catalogNodeID(pst);
+		g_dirNodeIDs[*parentID] = parent;
+	}
+	else
+		*parentID = 0;
+}
+
+bool dirNodeIDToPath(uint32_t nodeID, std::string& path)
+{
+	std::lock_guard<std::mutex> lock(g_dirNodeIDsLock);
+	auto it = g_dirNodeIDs.find(nodeID);
+	if (it == g_dirNodeIDs.end())
+		return false;
+	path = it->second;
+	return true;
+}
+
+OSStatus FSGetCatalogInfo(const FSRef* ref, uint32_t infoBits, FSCatalogInfo* infoOut, HFSUniStr255* nameOut, FSSpecPtr fsspec, FSRef* parentDir)
 {
 	std::string path;
 
-	if (!ref)
-		return paramErr;
 	if (!FSRefMakePath(ref, path))
 		return fnfErr;
 
@@ -276,7 +301,7 @@ OSErr FSGetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap infoBits, FSCatalog
 		memset(infoOut, 0, sizeof(*infoOut));
 
 		if (::stat(path.c_str(), &st) != 0)
-			return Darling::macFileError(errno);
+			return makeOSStatus(errno);
 
 		if (infoBits & kFSCatInfoNodeFlags)
 		{
@@ -349,8 +374,6 @@ OSErr FSGetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap infoBits, FSCatalog
 			infoOut->attributeModDate = infoOut->contentModDate = Darling::time_tToUTC(st.st_mtime);
 		if (infoBits & kFSCatInfoAccessDate)
 			infoOut->accessDate = Darling::time_tToUTC(st.st_atime);
-		if (infoBits & (finderInfoBits | kFSCatInfoRsrcSizes))
-			return getCatalogForkInfo(path.c_str(), infoBits, infoOut);
 	}
 
 #if !__LP64__
@@ -360,59 +383,28 @@ OSErr FSGetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap infoBits, FSCatalog
 	return noErr;
 }
 
-// Sets the catalog fields this platform can hold: the POSIX permissions directly, and
-// the Finder info, which has no Linux equivalent, in an extended attribute.
 OSErr FSSetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo)
 {
+	std::string path;
+
 	// QUIRK: a NULL catalogInfo with a non-empty whichInfo fails with errFSMissingCatInfo.
 	// Not documented. Evidence: black-box observation on macOS 27.0.1 (tier 2),
 	// vd-upstream/mac-probes/v122-rescreate-probe.c.
 	// Test: tests/src/file_manager_create_res_file.c
 	if (!catalogInfo && whichInfo != 0)
 		return errFSMissingCatInfo;
-	if (!ref)
-		return paramErr;
-	if (whichInfo & ~finderInfoBits)
-		return unimpErr;
-	if (!whichInfo)
-		return noErr;
-
-	std::string path;
 	if (!FSRefMakePath(ref, path))
 		return fnfErr;
 
-	if (whichInfo & kFSCatInfoPermissions)
+	// Only the POSIX permissions are applied; other catalog fields have no Linux equivalent here.
+	if (catalogInfo && (whichInfo & kFSCatInfoPermissions))
 	{
 		if (::chmod(path.c_str(), catalogInfo->permissions.mode & 07777) != 0)
 			return makeOSStatus(errno);
 	}
 
-	if (whichInfo & finderInfoBits)
-	{
-		int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-		if (fd < 0)
-			return Darling::macFileError(errno);
-
-		FinderInfo current{};
-		int error = readFinderInfo(fd, current);
-		if (!error)
-		{
-			FinderInfo updated = current;
-			if (whichInfo & kFSCatInfoFinderInfo)
-				std::memcpy(updated.data(), catalogInfo->finderInfo, sizeof(catalogInfo->finderInfo));
-			if (whichInfo & kFSCatInfoFinderXInfo)
-				std::memcpy(updated.data() + sizeof(catalogInfo->finderInfo), catalogInfo->extFinderInfo, sizeof(catalogInfo->extFinderInfo));
-			if (updated != current && fsetxattr(fd, Darling::finderInfoAttribute, updated.data(), updated.size(), 0, 0) != 0)
-				error = errno;
-		}
-		close(fd);
-		if (error)
-			return Darling::macFileError(error);
-	}
-
 	return noErr;
 }
-
 
 bool hasgid(gid_t gid)
 {
@@ -664,7 +656,7 @@ OSErr PBCreateDirectoryUnicodeSync(FSRefParam* paramBlock)
 		return makeOSStatus(errno);
 	
 	if (paramBlock->newRef)
-		FSPathMakeRef((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
+		fsRefOfItem((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
 	
 	return noErr;
 }
@@ -681,7 +673,7 @@ OSErr PBCreateFileUnicodeSync(FSRefParam* paramBlock)
 	close(fd);
 	
 	if (paramBlock->newRef)
-		FSPathMakeRef((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
+		fsRefOfItem((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
 	
 	return noErr;
 }
@@ -694,7 +686,7 @@ OSErr PBMakeFSRefUnicodeSync(FSRefParam *paramBlock)
 		return paramErr;
 	if (!FSRefParamMakePath(paramBlock, path))
 		return fnfErr;
-	FSPathMakeRef((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
+	fsRefOfItem((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
 	
 	return noErr;
 }
@@ -1508,7 +1500,7 @@ OSErr FSGetVolumeInfo(FSVolumeRefNum volume, ItemCount volumeIndex, FSVolumeRefN
 			volumeName->unicode[i] = (uint8_t) kBootVolumeName[i];
 	}
 	if (rootDirectory)
-		return FSPathMakeRef((const uint8_t*) "/", rootDirectory, nullptr);
+		return fsRefOfItem((const uint8_t*) "/", rootDirectory, nullptr);
 	return noErr;
 }
 
@@ -1627,12 +1619,7 @@ static OSErr makeFSRefFromHFSPath(const FSRefParam* param, std::string& out)
 	else
 	{
 		if (param->ioDirID == 0)
-		{
-			char cwd[PATH_MAX];
-			if (!::getcwd(cwd, sizeof(cwd)))
-				return fnfErr;
-			path = cwd;
-		}
+			path = hfsDefaultDirectory();
 		else if (param->ioDirID == fsRtParID)
 			return nsvErr;
 		else if (!dirNodeIDToPath(param->ioDirID, path))
@@ -1845,7 +1832,7 @@ extern "C" OSStatus FSCopyObjectSync(const FSRef *source, const FSRef *destinati
 	if (newRef)
 	{
 		Boolean isDir = false;
-		FSPathMakeRef((const uint8_t*)targetPath.c_str(), newRef, &isDir);
+		fsRefOfItem((const uint8_t*)targetPath.c_str(), newRef, &isDir);
 	}
 
 	return noErr;
@@ -1900,7 +1887,7 @@ extern "C" OSStatus FSMoveObjectSync(const FSRef *source, const FSRef *destinati
 	if (newRef)
 	{
 		Boolean isDir = false;
-		FSPathMakeRef((const uint8_t*)targetPath.c_str(), newRef, &isDir);
+		fsRefOfItem((const uint8_t*)targetPath.c_str(), newRef, &isDir);
 	}
 
 	return noErr;
@@ -1975,7 +1962,7 @@ extern "C" OSErr FSCreateFileUnicode(const FSRef* parentRef, UniCharCount nameLe
 	}
 
 	FSRef created;
-	OSStatus status = FSPathMakeRef((const uint8_t*) path.c_str(), &created, nullptr);
+	OSStatus status = fsRefOfItem((const uint8_t*) path.c_str(), &created, nullptr);
 	if (status != noErr)
 		return status;
 
@@ -2036,7 +2023,7 @@ extern "C" OSStatus FSMakeFSRefUnicode(const FSRef* parentRef, UniCharCount name
 	if (lstat(path.c_str(), &st) != 0)
 		return errno == ENOTDIR ? errFSNotAFolder : fnfErr;
 
-	return FSPathMakeRef((const uint8_t*) path.c_str(), newRef, nullptr);
+	return fsRefOfItem((const uint8_t*) path.c_str(), newRef, nullptr);
 }
 
 extern "C" CFStringRef FSCreateStringFromHFSUniStr(CFAllocatorRef alloc, const HFSUniStr255* uniStr)
@@ -2119,7 +2106,7 @@ extern "C" OSStatus FSMoveObjectToTrashSync(const FSRef* source, FSRef* target, 
 	}
 
 	FSRef trashRef;
-	OSStatus status = FSPathMakeRef((const uint8_t*) trash.c_str(), &trashRef, nullptr);
+	OSStatus status = fsRefOfItem((const uint8_t*) trash.c_str(), &trashRef, nullptr);
 	if (status != noErr)
 		return status;
 
@@ -2142,11 +2129,8 @@ std::string fsSpecDirectory(SInt16 vRefNum, SInt32 dirID, bool* ok)
 	*ok = true;
 	if (dirID == 0)
 	{
-		// The default directory
-		char cwd[PATH_MAX];
-		if (!getcwd(cwd, sizeof(cwd)))
-			*ok = false;
-		return cwd;
+		// The default directory, which HSetVol changes
+		return hfsDefaultDirectory();
 	}
 	if (dirID == fsRtDirID)
 		return "/";
@@ -2323,11 +2307,11 @@ OSStatus FSpMakeFSRef(const FSSpec* source, FSRef* newRef)
 		path = fsSpecDirectory(source->vRefNum, source->parID, &ok);
 		if (!ok)
 			return fnfErr;
-		return FSPathMakeRef((const uint8_t*) path.c_str(), newRef, nullptr);
+		return fsRefOfItem((const uint8_t*) path.c_str(), newRef, nullptr);
 	}
 	if (!fsSpecPath(source, path))
 		return fnfErr;
-	return FSPathMakeRef((const uint8_t*) path.c_str(), newRef, nullptr);
+	return fsRefOfItem((const uint8_t*) path.c_str(), newRef, nullptr);
 }
 
 OSErr FSpDelete(const FSSpec* spec)
@@ -2440,7 +2424,7 @@ static OSErr openForkOfSpec(const FSSpec* spec, bool resourceFork, SInt8 permiss
 	*refNum = 0;
 	if (!fsSpecPath(spec, path))
 		return fnfErr;
-	OSStatus status = FSPathMakeRef((const uint8_t*) path.c_str(), &ref, nullptr);
+	OSStatus status = fsRefOfItem((const uint8_t*) path.c_str(), &ref, nullptr);
 	if (status != noErr)
 		return (OSErr) status;
 	if (resourceFork)

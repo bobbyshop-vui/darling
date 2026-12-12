@@ -19,23 +19,14 @@
 */
 
 #include <Foundation/Foundation.h>
-#include <CoreGraphics/CoreGraphics.h>
 #include <CoreVideo/CVPixelBuffer.h>
+#include <CoreGraphics/CoreGraphics.h>
 
 @class CIImage;
 
-@interface CIContext : NSObject {
-    CGContextRef _cgContext;
-}
+extern NSString *const kCIContextOutputPremultiplied;
 
-+ (CIContext *)context;
-+ (CIContext *)contextWithOptions:(NSDictionary *)options;
-+ (CIContext *)contextWithCGContext:(CGContextRef)cgContext options:(NSDictionary *)options;
-
-- (CGImageRef)createCGImage:(CIImage *)image fromRect:(CGRect)fromRect;
-- (CGImageRef)createCGImage:(CIImage *)image fromRect:(CGRect)fromRect format:(int)format colorSpace:(CGColorSpaceRef)colorSpace;
-- (void)drawImage:(CIImage *)image inRect:(CGRect)inRect fromRect:(CGRect)fromRect;
-- (void)drawImage:(CIImage *)image atPoint:(CGPoint)atPoint fromRect:(CGRect)fromRect;
+@interface CIContext : NSObject
 
 + (CIContext *) contextWithOptions: (NSDictionary *) options;
 // Renders on the CPU; the options are ignored.

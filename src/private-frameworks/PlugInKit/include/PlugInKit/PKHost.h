@@ -19,8 +19,4 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 @interface PKHost : NSObject
 
-+ (instancetype) defaultHost;
-
-- (NSArray *) discoverPlugInsForAttributes: (id) attributes flags: (NSUInteger) flags;
-
 @end

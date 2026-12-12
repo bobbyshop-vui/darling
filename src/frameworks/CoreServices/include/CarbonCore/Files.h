@@ -34,13 +34,7 @@ enum {
 	fsWrPerm = 2,
 	fsRdWrPerm = 3,
 	fsRdWrShPerm = 4,
-	dsRdWrShPerm = fsRdWrShPerm,
-};
-
-// kFSRdVerifyMask is the older spelling of the force-read bit; the positioning
-// modes and the other masks are declared with the fork I/O calls further down.
-enum {
-	kFSRdVerifyMask = 0x0040,
+	dsRdWrShPerm = 4,
 };
 
 typedef SInt16 FSVolumeRefNum;
@@ -256,10 +250,6 @@ typedef struct FSVolumeInfo {
 
 OSErr FSGetDataForkName(HFSUniStr255* dataForkName);
 OSErr FSGetResourceForkName(HFSUniStr255* rsrcForkName);
-OSErr FSOpenFork(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, SInt8 permissions, FSIORefNum* forkRefNum);
-OSErr FSReadFork(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 offset, ByteCount requestCount, void* buffer, ByteCount* actualCount);
-OSErr FSWriteFork(FSIORefNum forkRefNum, UInt16 positionMode, SInt64 offset, ByteCount requestCount, const void* buffer, ByteCount* actualCount);
-OSErr FSCloseFork(FSIORefNum forkRefNum);
 
 OSErr FSOpenFork(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, SInt8 permissions, FSIORefNum* forkRefNum);
 OSErr FSGetForkSize(FSIORefNum forkRefNum, SInt64* forkSize);
@@ -1004,6 +994,8 @@ typedef FSForkInfo* FSForkInfoPtr;
 #pragma pack(pop)
 
 OSErr FSGetForkCBInfo(FSIORefNum desiredRefNum, FSVolumeRefNum volume, short* iterator, FSIORefNum* actualRefNum, FSForkInfo* forkInfo, FSRef* ref, HFSUniStr255* outForkName);
+// The volume of an open fork; fnOpnErr when the reference number is not open
+OSErr GetVRefNum(FSIORefNum fileRefNum, FSVolumeRefNum* vRefNum);
 
 OSErr PBCreateDirectoryUnicodeSync(FSRefParam* paramBlock);
 OSErr PBDeleteObjectSync(FSRefParam* paramBlock);

@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2026 Darling Developers
+ Copyright (C) 2025 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,28 +17,52 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <Foundation/NSObject.h>
-#import <Foundation/NSMethodSignature.h>
-#import <Foundation/NSInvocation.h>
-
-/*
- * WebHistoryItem is an opaque NSObject subclass in real WebKit
- * (WebHistoryItem : NSObject <NSCopying>), matching how WebHistory.h
- * declares WebHistory : NSObject in this tree.
- */
-@interface WebHistoryItem : NSObject
-@end
+#import <WebKit/WebHistoryItem.h>
+#import <Foundation/NSString.h>
 
 @implementation WebHistoryItem
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id)initWithURLString:(NSString *)urlString title:(NSString *)title lastVisitedTimeInterval:(NSTimeInterval)time
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    self = [super init];
+    if (self) {
+        _urlString = [urlString copy];
+        _title = [title copy];
+        _time = time;
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (id)copyWithZone:(NSZone *)zone
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return [self retain];
+}
+
+- (void)dealloc
+{
+    [_urlString release];
+    [_title release];
+    [super dealloc];
+}
+
+- (NSString *)originalURLString
+{
+    return _urlString;
+}
+
+- (NSString *)URLString
+{
+    return _urlString;
+}
+
+- (NSString *)title
+{
+    return _title;
+}
+
+- (NSTimeInterval)lastVisitedTimeInterval
+{
+    return _time;
 }
 
 @end

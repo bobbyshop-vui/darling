@@ -21,13 +21,31 @@
 #include <CoreGraphics/CoreGraphics.h>
 
 @interface CIColor : NSObject {
-    CGFloat _components[4];
+    /* Named as <QuartzCore/CIColor.h> names it, so a subclass built against either
+       header finds the ivar. See the commit body. */
+    CGColorRef _cgColor;
 }
 
-- (instancetype)initWithColor:(id)color;
-- (CGFloat)red;
-- (CGFloat)green;
-- (CGFloat)blue;
-- (CGFloat)alpha;
++ (CIColor *) colorWithCGColor: (CGColorRef) cgColor;
+
++ (CIColor *) colorWithRed: (CGFloat) red
+                     green: (CGFloat) green
+                      blue: (CGFloat) blue;
+
++ (CIColor *) colorWithRed: (CGFloat) red
+                     green: (CGFloat) green
+                      blue: (CGFloat) blue
+                     alpha: (CGFloat) alpha;
+
+- initWithCGColor: (CGColorRef) cgColor;
+
+- (size_t) numberOfComponents;
+- (CGColorSpaceRef) colorSpace;
+- (const CGFloat *) components;
+
+- (CGFloat) red;
+- (CGFloat) green;
+- (CGFloat) blue;
+- (CGFloat) alpha;
 
 @end

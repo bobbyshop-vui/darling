@@ -19,12 +19,12 @@
 
 #include <Foundation/Foundation.h>
 #include <CoreGraphics/CoreGraphics.h>
+#include <CoreVideo/CVPixelBuffer.h>
+#include <ImageIO/CGImageProperties.h>
 
-#include <stdint.h>
+extern NSString *const kCIImageColorSpace;
 
-// The pixel format of an image: the order and the size of its components. The values are the
-// ones macOS reports for these formats.
-typedef int32_t CIFormat;
+typedef int CIFormat;
 
 extern const CIFormat kCIFormatARGB8;
 extern const CIFormat kCIFormatRGBA8;
@@ -34,25 +34,28 @@ extern const CIFormat kCIFormatRGBAh;
 extern const CIFormat kCIFormatRGBA16;
 extern const CIFormat kCIFormatRGBAf;
 
-@interface CIImage : NSObject <NSCopying> {
+@interface CIImage : NSObject {
+    /* Named as <QuartzCore/CIImage.h> names it, so a subclass built against either
+       header finds the ivar. See the commit body. */
     CGImageRef _cgImage;
 }
 
-+ (CIImage *)emptyImage;
-+ (CIImage *)imageWithCGImage:(CGImageRef)image;
-+ (CIImage *)imageWithCGImage:(CGImageRef)image options:(NSDictionary *)options;
-- (instancetype)initWithCGImage:(CGImageRef)image;
-- (instancetype)initWithCGImage:(CGImageRef)image options:(NSDictionary *)options;
++ (CIImage *) emptyImage;
++ (CIImage *) imageWithCGImage: (CGImageRef) cgImage;
+// Only 32BGRA buffers are supported (premultiplied alpha); any other format gives nil.
++ (CIImage *) imageWithCVPixelBuffer: (CVPixelBufferRef) pixelBuffer;
+- initWithCVPixelBuffer: (CVPixelBufferRef) pixelBuffer;
+// The pixels this image is made of; NULL for the empty image.
+- (CGImageRef) CGImage;
+// Orientation values use the TIFF/EXIF numbering (1 to 8), as CGImagePropertyOrientation does.
+- (CIImage *) imageByApplyingCGOrientation: (int) orientation;
 
-// Darling's images are rendered bitmaps: the extent is the bitmap's bounds.
-- (CGRect)extent;
-- (CGImageRef)CGImage;
+- initWithCGImage: (CGImageRef) cgImage;
+- initWithCVPixelBuffer: (CVPixelBufferRef) pixelBuffer;
 
-- (CIImage *)imageByApplyingFilter:(NSString *)filterName withInputParameters:(NSDictionary *)params;
-- (CIImage *)imageByCroppingToRect:(CGRect)rect;
+- (CGRect) extent;
 
-// AppKit's NSCIImageRep additions: draw into the current NSGraphicsContext.
-- (void)drawAtPoint:(NSPoint)point fromRect:(NSRect)srcRect operation:(NSUInteger)op fraction:(CGFloat)delta;
-- (void)drawInRect:(NSRect)dstRect fromRect:(NSRect)srcRect operation:(NSUInteger)op fraction:(CGFloat)delta;
+// Orientation values use the TIFF/EXIF numbering also used by ImageIO.
+- (CIImage *) imageByApplyingOrientation: (int) orientation;
 
 @end

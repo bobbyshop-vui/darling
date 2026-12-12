@@ -1,23 +1,22 @@
 #include <LaunchServices/LaunchServices.h>
 #include <LaunchServices/LaunchServicesPriv.h>
 #include <CarbonCore/MacErrors.h>
-#include <CoreFoundation/CFBundle.h>
 #include <unistd.h>
 #include <cstring>
 #include <string>
 #include <memory>
 #include <vector>
 #include <algorithm>
+#include <crt_externs.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <sys/stat.h>
 #include <stdio.h>
-#include <limits.h>
 #include <unicode/unistr.h>
 #include <CoreServices/UniChar.h>
 #include "LSDeliver.h"
-#include <os/log.h>
+#include "LSLog.h"
 
 using namespace icu;
 
@@ -125,21 +124,91 @@ int execvpe(const char* name, char** argv, char** envp)
 	return ret;
 }
 
-static bool cfStringToUTF8(CFStringRef value, std::string& result)
+static OSStatus resolveApplicationExecutable(std::string& exePath)
+{
+	struct stat info;
+	if (stat(exePath.c_str(), &info) != 0)
+		return makeOSStatus(errno);
+	if (!S_ISDIR(info.st_mode))
+		return noErr;
+
+	// Application FSRefs may identify bundle directories, not executable files.
+	// Let CoreFoundation handle executable names and supported bundle layouts.
+	CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(
+		kCFAllocatorDefault, (const UInt8*) exePath.c_str(), exePath.size(), true);
+	CFBundleRef bundle = bundleURL ? CFBundleCreate(kCFAllocatorDefault, bundleURL) : nullptr;
+	CFURLRef executableURL = bundle ? CFBundleCopyExecutableURL(bundle) : nullptr;
+	UInt8 path[PATH_MAX];
+	Boolean gotPath = executableURL && CFURLGetFileSystemRepresentation(
+		executableURL, true, path, sizeof(path));
+	if (executableURL)
+		CFRelease(executableURL);
+	if (bundle)
+		CFRelease(bundle);
+	if (bundleURL)
+		CFRelease(bundleURL);
+	if (!gotPath)
+		return kLSNoExecutableErr;
+
+	exePath = (const char*) path;
+	return noErr;
+}
+
+static bool copyUTF8String(CFTypeRef value, std::string& out)
 {
 	if (!value || CFGetTypeID(value) != CFStringGetTypeID())
 		return false;
 
-	CFIndex capacity = CFStringGetMaximumSizeForEncoding(CFStringGetLength(value), kCFStringEncodingUTF8) + 1;
+	CFStringRef string = (CFStringRef) value;
+	CFIndex capacity = CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8) + 1;
 	if (capacity <= 0)
 		return false;
 
-	std::vector<char> buffer((size_t) capacity);
-	if (!CFStringGetCString(value, buffer.data(), capacity, kCFStringEncodingUTF8))
+	std::vector<char> buffer(capacity);
+	if (!CFStringGetCString(string, buffer.data(), buffer.size(), kCFStringEncodingUTF8))
 		return false;
-
-	result.assign(buffer.data());
+	out = buffer.data();
 	return true;
+}
+
+// The environment of the new process: the caller's, with the requested variables set on top of it.
+// The documentation describes the dictionary as the variables to set in the launched process; it does
+// not say what the rest of the environment is. macOS 10.14.4 and 26.7.3 keep the caller's variables
+// and replace the ones the dictionary names (black-box observation).
+//
+// QUIRK: an entry whose name or value is not a string is skipped and the application is launched; an
+// empty name is a paramErr; a name that contains '=' is passed on as it is. Not documented. Evidence:
+// black-box observation on macOS 10.14.4 (tier 2). macOS 26.7.3 differs (kLSUnknownErr for an entry
+// that is not a string, an empty name skipped); the older behaviour is followed.
+// Test: tests/launchservices-open-application.c, tests/launchservices-environment.rb
+static OSStatus mergeEnvironment(CFDictionaryRef requested, std::vector<std::string>& merged)
+{
+	// a library reads the process environment through _NSGetEnviron(), not the environ variable
+	for (char** entry = *_NSGetEnviron(); entry && *entry; entry++)
+		merged.emplace_back(*entry);
+
+	CFIndex count = CFDictionaryGetCount(requested);
+	std::vector<const void*> keys(count), values(count);
+	CFDictionaryGetKeysAndValues(requested, keys.data(), values.data());
+
+	for (CFIndex i = 0; i < count; i++)
+	{
+		std::string key, value;
+		if (!copyUTF8String((CFTypeRef) keys[i], key) || !copyUTF8String((CFTypeRef) values[i], value))
+			continue;
+		if (key.empty())
+			return paramErr;
+
+		std::string prefix = key + "=";
+		auto existing = std::find_if(merged.begin(), merged.end(), [&](const std::string& e) {
+			return e.compare(0, prefix.size(), prefix) == 0;
+		});
+		if (existing != merged.end())
+			*existing = prefix + value;
+		else
+			merged.push_back(prefix + value);
+	}
+	return noErr;
 }
 
 OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSerialNumber *outPSN)
@@ -147,42 +216,21 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	if (!appParams || !appParams->application)
 		return paramErr;
 
-	std::string bundlePath;
-	std::vector<char*> argv;
+	std::string exePath, bundlePath;
 	std::vector<std::string> argumentStorage;
-	std::unique_ptr<std::vector<char*>> envp;
-	std::vector<std::string> envStrings;
+	std::vector<char*> argv;
+	std::vector<std::string> environmentStorage;
+	std::vector<char*> envp;
 	int pipefds[2];
 	pid_t pid;
 	OSStatus rv = noErr;
 
-	if (!FSRefMakePath(appParams->application, bundlePath))
+	if (!FSRefMakePath(appParams->application, exePath))
 		return fnfErr;
-
-	// The bundle names its executable in its Info.plist; that is what runs.
-	CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
-		(const UInt8*) bundlePath.c_str(), bundlePath.length(), true);
-	if (!bundleURL)
-		return fnfErr;
-
-	CFBundleRef bundle = CFBundleCreate(kCFAllocatorDefault, bundleURL);
-	CFRelease(bundleURL);
-	if (!bundle)
-		return kLSApplicationNotFoundErr;
-
-	CFURLRef executableURL = CFBundleCopyExecutableURL(bundle);
-	CFRelease(bundle);
-	if (!executableURL)
-		return kLSApplicationNotFoundErr;
-
-	std::vector<UInt8> executablePathBuffer(PATH_MAX);
-	if (!CFURLGetFileSystemRepresentation(executableURL, true, executablePathBuffer.data(), executablePathBuffer.size()))
-	{
-		CFRelease(executableURL);
-		return fnfErr;
-	}
-	CFRelease(executableURL);
-	std::string exePath((const char*) executablePathBuffer.data());
+	bundlePath = exePath;
+	rv = resolveApplicationExecutable(exePath);
+	if (rv != noErr)
+		return rv;
 
 	// A running instance of the application gets the initial event (or, without one, a reopen) instead of a launch.
 	if (!(appParams->flags & kLSLaunchNewInstance) && bundlePath != exePath)
@@ -208,40 +256,41 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	if (appParams->argv != nullptr)
 	{
 		CFIndex count = CFArrayGetCount(appParams->argv);
-		argumentStorage.reserve((size_t) count);
 
 		for (CFIndex i = 0; i < count; i++)
 		{
 			CFStringRef ref = (CFStringRef) CFArrayGetValueAtIndex(appParams->argv, i);
-			std::string argument;
-			if (!cfStringToUTF8(ref, argument))
+			if (CFGetTypeID(ref) != CFStringGetTypeID())
 				return paramErr;
-			argumentStorage.push_back(argument);
-		}
 
-		argv.reserve(argumentStorage.size() + 2);
-		argv.push_back((char*) exePath.c_str());
+			CFIndex capacity = CFStringGetMaximumSizeForEncoding(
+				CFStringGetLength(ref), kCFStringEncodingUTF8) + 1;
+			if (capacity <= 0)
+				return paramErr;
+			std::vector<char> buffer(capacity);
+			if (!CFStringGetCString(ref, buffer.data(), buffer.size(), kCFStringEncodingUTF8))
+				return paramErr;
+			argumentStorage.emplace_back(buffer.data());
+		}
+		// Take pointers only after storage growth can no longer invalidate them.
 		for (std::string& argument : argumentStorage)
 			argv.push_back((char*) argument.c_str());
 		argv.push_back(nullptr);
 	}
 	else
-		argv = { (char*) exePath.c_str(), nullptr };
+	{
+		argv.push_back((char*) exePath.c_str());
+		argv.push_back(nullptr);
+	}
 
 	if (appParams->environment != nullptr)
 	{
-		envStrings.reserve((size_t) CFDictionaryGetCount(appParams->environment));
-		CFDictionaryApplyFunction(appParams->environment, [](const void* key, const void* value, void* context) {
-			std::string keyString, valueString;
-			if (cfStringToUTF8((CFStringRef) key, keyString) && cfStringToUTF8((CFStringRef) value, valueString))
-				((std::vector<std::string>*) context)->push_back(keyString + "=" + valueString);
-		}, &envStrings);
-
-		envp.reset(new std::vector<char*>);
-		envp->reserve(envStrings.size() + 1);
-		for (std::string& item : envStrings)
-			envp->push_back((char*) item.c_str());
-		envp->push_back(nullptr);
+		rv = mergeEnvironment(appParams->environment, environmentStorage);
+		if (rv != noErr)
+			return rv;
+		for (std::string& entry : environmentStorage)
+			envp.push_back((char*) entry.c_str());
+		envp.push_back(nullptr);
 	}
 
 	// https://stackoverflow.com/questions/1584956/how-to-handle-execvp-errors-after-fork
@@ -255,12 +304,21 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	{
 		case -1:
 			rv = makeOSStatus(errno);
-			close(pipefds[0]);
-			close(pipefds[1]);
 			break;
 		case 0:
 			close(pipefds[0]);
-			execvpe(exePath.c_str(), &argv[0], envp ? &(*envp)[0] : nullptr);
+			// QUIRK: the launched application is not in the caller's session and leads a process group of
+			// its own. Not documented. Evidence: black-box observation on macOS 10.14.4 and 26.7.3
+			// (tier 2): an application started with LSOpenApplication has launchd as its parent, is in
+			// launchd's session and leads its own process group. This path has no launchd parent, so the
+			// new process starts a session of its own, which gives the same two properties.
+			// Test: tests/launchservices-open-application.c, tests/launchservices-process-output.rb
+			if (setsid() == -1)
+			{
+				write(pipefds[1], &errno, sizeof(int));
+				_exit(1);
+			}
+			execvpe(exePath.c_str(), &argv[0], envp.empty() ? nullptr : envp.data());
 			write(pipefds[1], &errno, sizeof(int));
 			_exit(1);
 			break;
@@ -269,9 +327,9 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 			int err, count;
 			close(pipefds[1]);
 
-			while ((count = read(pipefds[0], &err, sizeof(err))) == -1)
+			while ((count = read(pipefds[0], &err, sizeof(errno))) == -1)
 			{
-				if (errno != EINTR)
+				if (errno != EAGAIN && errno != EINTR)
 					break;
 			}
 
@@ -288,7 +346,7 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 				{
 					OSStatus delivered = _LSDeliverEvent(appParams->initialEvent, pid, true);
 					if (delivered != noErr)
-						os_log_error(OS_LOG_DEFAULT, "LaunchServices: could not deliver the initial event to process %d: %d",
+						LS_LOG_ERROR("LaunchServices: could not deliver the initial event to process %d: %d",
 							(int) pid, (int) delivered);
 				}
 				if (outPSN)

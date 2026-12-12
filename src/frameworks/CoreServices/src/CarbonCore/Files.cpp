@@ -17,11 +17,11 @@ You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// The names of the two forks. The fork I/O calls themselves (FSOpenFork() and the read,
-// write and close that follow) are in FileManager.cpp, which keeps the open forks.
-
 #include <CarbonCore/Files.h>
 #include <CarbonCore/MacErrors.h>
+#include <cstdio>
+
+#define STUB() std::printf("STUB %s\n", __PRETTY_FUNCTION__)
 
 OSErr FSGetDataForkName(HFSUniStr255* dataForkName)
 {
@@ -39,3 +39,4 @@ OSErr FSGetResourceForkName(HFSUniStr255* rsrcForkName)
 
 	return noErr;
 }
+

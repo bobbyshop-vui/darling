@@ -1,0 +1,4 @@
+/home/bobby/darling/build-cross/src/external/xnu/darling/src/libsystem_kernel/libsyscall/mach/servers/netname_unused_user.c: \
+  /home/bobby/darling/src/external/xnu/darling/src/libsystem_kernel/libsyscall/mach/servers/netname.defs \
+  /home/bobby/darling/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/std_types.defs \
+  /home/bobby/darling/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/machine/machine_types.defs
