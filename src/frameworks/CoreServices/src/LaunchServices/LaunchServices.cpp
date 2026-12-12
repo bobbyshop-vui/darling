@@ -158,32 +158,8 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 
 	if (!FSRefMakePath(appParams->application, bundlePath))
 		return fnfErr;
-	bundlePath = exePath;
-	rv = resolveApplicationExecutable(exePath);
-	if (rv != noErr)
-		return rv;
 
-	// A running instance of the application gets the initial event (or, without one, a reopen) instead of a launch.
-	if (!(appParams->flags & kLSLaunchNewInstance) && bundlePath != exePath)
-	{
-		CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
-			(const UInt8*) bundlePath.c_str(), bundlePath.size(), true);
-		pid_t running = bundleURL ? _LSFindRunningApplication(bundleURL) : 0;
-		if (bundleURL)
-			CFRelease(bundleURL);
-		if (running > 0)
-		{
-			rv = appParams->initialEvent ? _LSDeliverEvent(appParams->initialEvent, running, false)
-				: _LSDeliverReopenEvent(running);
-			if (rv == noErr && outPSN)
-			{
-				outPSN->highLongOfPSN = 0;
-				outPSN->lowLongOfPSN = running;
-			}
-			return rv;
-		}
-	}
-
+	// The bundle names its executable in its Info.plist; that is what runs.
 	CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
 		(const UInt8*) bundlePath.c_str(), bundlePath.length(), true);
 	if (!bundleURL)
@@ -207,6 +183,27 @@ OSStatus LSOpenApplication(const LSApplicationParameters *appParams, ProcessSeri
 	}
 	CFRelease(executableURL);
 	std::string exePath((const char*) executablePathBuffer.data());
+
+	// A running instance of the application gets the initial event (or, without one, a reopen) instead of a launch.
+	if (!(appParams->flags & kLSLaunchNewInstance) && bundlePath != exePath)
+	{
+		CFURLRef bundleURL = CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault,
+			(const UInt8*) bundlePath.c_str(), bundlePath.size(), true);
+		pid_t running = bundleURL ? _LSFindRunningApplication(bundleURL) : 0;
+		if (bundleURL)
+			CFRelease(bundleURL);
+		if (running > 0)
+		{
+			rv = appParams->initialEvent ? _LSDeliverEvent(appParams->initialEvent, running, false)
+				: _LSDeliverReopenEvent(running);
+			if (rv == noErr && outPSN)
+			{
+				outPSN->highLongOfPSN = 0;
+				outPSN->lowLongOfPSN = running;
+			}
+			return rv;
+		}
+	}
 
 	if (appParams->argv != nullptr)
 	{

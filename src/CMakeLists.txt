@@ -94,6 +94,19 @@ if (NOT DARLING_CROSS_BUILD)
 	add_subdirectory(buildtools)
 	add_subdirectory(hosttools)
 	add_subdirectory(libelfloader/wrapgen)
+
+	# LOCAL (not for upstream): the Swift prebuilt dylibs are renamed and re-signed by host tools
+	# that the cross build defines further down; in this non-cross tree they are built in place.
+	if (NOT TARGET install_name_tool_host)
+		add_executable(install_name_tool_host IMPORTED GLOBAL)
+		set_target_properties(install_name_tool_host PROPERTIES
+			IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/src/external/cctools/misc/install_name_tool")
+	endif()
+	if (ADHOC_CODESIGN AND NOT TARGET adhoc-sign)
+		add_executable(adhoc-sign IMPORTED GLOBAL)
+		set_target_properties(adhoc-sign PROPERTIES
+			IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/src/buildtools/adhoc-sign")
+	endif()
 else()
 	add_subdirectory(hosttools)
 
@@ -423,6 +436,7 @@ darling_add_unit(core external/libunwind)
 darling_add_unit(core external/libmalloc)
 darling_add_unit(core external/coretls)
 darling_add_unit(core libsystem_coreservices)
+darling_add_unit(core libRosetta)
 darling_add_unit(core libsystem_featureflags)
 darling_add_unit(core libsystem_eligibility)
 darling_add_unit(core external/removefile)

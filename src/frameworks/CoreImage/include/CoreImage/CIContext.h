@@ -20,6 +20,7 @@
 
 #include <Foundation/Foundation.h>
 #include <CoreGraphics/CoreGraphics.h>
+#include <CoreVideo/CVPixelBuffer.h>
 
 @class CIImage;
 

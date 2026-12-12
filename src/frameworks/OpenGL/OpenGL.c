@@ -7,6 +7,7 @@
 #include <OpenGL/OpenGL.h>
 #include <OpenGL/CGLInternal.h>
 #include <CoreFoundation/CFDictionary.h>
+#include <CoreFoundation/CFNotificationCenter.h>
 #include <pthread.h>
 
 // Try to get the right (generic) type definitions.
@@ -116,6 +117,9 @@ struct _CGLContextObj {
     // EGL has no function for getting the current swap interval,
     // so we need to save the last set value. The default is 1.
     int swap_interval;
+    // Refresh rate of the output the drawable is on, in millihertz, when a caller named one.
+    // EGL paces swaps by frames, so this is kept for a backend that paces in software.
+    uint32_t refresh_millihertz;
 };
 
 struct _CGLPixelFormatObj {
@@ -222,26 +226,195 @@ CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, C
     return kCGLNoError;
 }
 
-CGLWindowRef CGLGetWindow(void *native_window) {
+// A window surface remembers the native window it was made for, so that a swap
+// can tell whoever presents that window that a frame is ready. The handle stays
+// allocated after CGLDestroyWindow(): a context may still name it, and finding the
+// handle destroyed is how the swap below knows to do nothing.
+struct _CGLWindow {
+    EGLSurface surface;
+    void *native_window;
+    int destroyed;
+    struct _CGLWindow *next;
+};
 
-    EGLNativeWindowType window = (EGLNativeWindowType) native_window;
-    EGLSurface surface = eglCreateWindowSurface(display, config, window, NULL);
+static pthread_mutex_t g_windowsMutex = PTHREAD_MUTEX_INITIALIZER;
+static struct _CGLWindow *g_windows;
 
-    if (surface == EGL_NO_SURFACE) {
+static struct _CGLWindow *windowForHandle(CGLWindowRef handle) {
+    struct _CGLWindow *window = handle;
+    return window != NULL && window->surface != EGL_NO_SURFACE ? window : NULL;
+}
+
+static struct _CGLWindow *liveWindowForSurface(EGLSurface surface) {
+    struct _CGLWindow *window = NULL;
+    pthread_mutex_lock(&g_windowsMutex);
+    for (struct _CGLWindow *candidate = g_windows; candidate != NULL; candidate = candidate->next) {
+        if (candidate->surface == surface) {
+            window = candidate->destroyed ? NULL : candidate;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_windowsMutex);
+    return window;
+}
+
+static CGLWindowRef createWindow(EGLDisplay owner, EGLConfig config, void *native_window) {
+    if (!native_window || owner == EGL_NO_DISPLAY || config == NULL)
+        return NULL;
+
+    EGLSurface surface = eglCreateWindowSurface(owner, config, (EGLNativeWindowType) native_window, NULL);
+    if (surface == EGL_NO_SURFACE)
+        return NULL;
+
+    struct _CGLWindow *window = calloc(1, sizeof(*window));
+    if (!window) {
+        eglDestroySurface(owner, surface);
         return NULL;
     }
+    window->surface = surface;
+    window->native_window = native_window;
 
-    return (CGLWindowRef) surface;
+    pthread_mutex_lock(&g_windowsMutex);
+    window->next = g_windows;
+    g_windows = window;
+    pthread_mutex_unlock(&g_windowsMutex);
+
+    return window;
 }
 
-CGL_EXPORT void CGLDestroyWindow(CGLWindowRef window) {
-    eglDestroySurface(display, (EGLSurface) window);
+// Tells the window system backend above this framework that the native window has a
+// new frame: it observes the notification and presents it. Posted on the swapping
+// thread, with the native window handle as the object.
+static void postWindowDidSwap(EGLSurface surface) {
+    struct _CGLWindow *window = liveWindowForSurface(surface);
+    if (!window)
+        return;
+    CFNotificationCenterPostNotification(CFNotificationCenterGetLocalCenter(),
+        kCGLWindowDidSwapNotification, window->native_window, NULL, true);
 }
 
-CGL_EXPORT CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj context, CGLWindowRef window) {
+// EGL needs a configuration with an alpha channel for a transparent window. Channels
+// of one bit only say "there is one"; the depth is the window system's to choose.
+static EGLConfig alphaConfig(void) {
+    static EGLint const alpha_attributes[] = {
+        EGL_RED_SIZE, 1,
+        EGL_GREEN_SIZE, 1,
+        EGL_BLUE_SIZE, 1,
+        EGL_ALPHA_SIZE, 1,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        EGL_NONE
+    };
+    static EGLConfig chosen;
+    static int have_chosen;
+
+    if (!have_chosen) {
+        EGLint num_config = 0;
+        if (display != EGL_NO_DISPLAY &&
+            eglChooseConfig(display, alpha_attributes, &chosen, 1, &num_config) && num_config > 0)
+            have_chosen = 1;
+        else
+            return NULL;
+    }
+    return chosen;
+}
+
+CGLWindowRef CGLGetWindow(void *native_window) {
+    return createWindow(display, config, native_window);
+}
+
+CGLWindowRef CGLGetWindowForContext(CGLContextObj context, void *native_window) {
+    if (!context)
+        return NULL;
+    return createWindow(display, config, native_window);
+}
+
+CGLWindowRef CGLGetWindowWithAlpha(void *native_window, unsigned long visual_id) {
+    EGLConfig config = alphaConfig();
+    if (!config)
+        return NULL;
+
+    // A specific visual keeps the surface's format in step with the window's, when
+    // the window backend names one; otherwise the chosen configuration stands.
+    if (visual_id != 0) {
+        EGLint num_config = 0, visual = 0;
+        if (display != EGL_NO_DISPLAY &&
+            eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &visual) == EGL_TRUE &&
+            (unsigned long) visual != visual_id)
+            return NULL;
+        (void) num_config;
+    }
+    return createWindow(display, config, native_window);
+}
+
+// A native display of a named platform (Wayland's wl_display, X11's Display), for a window
+// backend that is not the X11 one the plain registration assumes.
+CGLError CGLRegisterNativeDisplayForPlatform(void *native_display, unsigned int platform) {
+    _CGLGetPlatformDisplayFn getPlatformDisplay =
+        (_CGLGetPlatformDisplayFn) eglGetProcAddress("eglGetPlatformDisplay");
+    if (getPlatformDisplay == NULL || native_display == NULL)
+        return kCGLBadConnection;
+
+    EGLDisplay proven = getPlatformDisplay((EGLenum) platform, native_display, NULL);
+    if (proven == EGL_NO_DISPLAY)
+        return kCGLBadConnection;
+
+    display = proven;
+    if (!eglInitialize(display, NULL, NULL))
+        return kCGLBadConnection;
+    eglChooseConfig(display, attribute_list, &config, 1, &num_config);
+    eglBindAPI(EGL_OPENGL_API);
+    return kCGLNoError;
+}
+
+// A context drawn into a window surface, made current on the calling thread.
+CGLError CGLCreateContextForWindow(CGLWindowRef handle, CGLContextObj *resultp) {
+    if (resultp != NULL)
+        *resultp = NULL;
+
+    struct _CGLWindow *window = windowForHandle(handle);
+    if (window == NULL)
+        return kCGLBadDrawable;
+
+    CGLContextObj context = NULL;
+    CGLError result = CGLCreateContext(NULL, NULL, &context);
+    if (result != kCGLNoError || context == NULL)
+        return result != kCGLNoError ? result : kCGLBadContext;
+
+    context->egl_surface = window->surface;
+    if (resultp != NULL)
+        *resultp = context;
+    return kCGLNoError;
+}
+
+// The refresh rate of the output the context presents on. EGL paces swaps by frames, not by
+// time, so the rate is only remembered; a backend that paces in software can read it.
+CGLError CGLSetDrawableRefreshRate(CGLContextObj context, uint32_t millihertz) {
+    if (context == NULL)
+        return kCGLBadContext;
+    context->refresh_millihertz = millihertz;
+    return kCGLNoError;
+}
+
+CGL_EXPORT void CGLDestroyWindow(CGLWindowRef handle) {
+    struct _CGLWindow *window = windowForHandle(handle);
+    if (!window)
+        return;
+
+    pthread_mutex_lock(&g_windowsMutex);
+    window->destroyed = 1;
+    pthread_mutex_unlock(&g_windowsMutex);
+
+    eglDestroySurface(display, window->surface);
+}
+
+CGL_EXPORT CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj context, CGLWindowRef handle) {
+    struct _CGLWindow *window = windowForHandle(handle);
     if (!context)
         return kCGLBadContext;
-    context->egl_surface = (EGLSurface) window;
+    if (!window)
+        return kCGLBadState;
+    context->egl_surface = window->surface;
     return CGLSetCurrentContext(context);
 }
 
@@ -304,8 +477,11 @@ CGLError CGLChoosePixelFormat(
 
 CGLError CGLClearDrawable(CGLContextObj ctx)
 {
-    printf("STUB: CGLClearDrawable\n");
-
+    if (!ctx)
+        return kCGLBadContext;
+    // The drawable is detached, not destroyed: a later swap of this context has
+    // nothing to present until another drawable is attached.
+    ctx->egl_surface = EGL_NO_SURFACE;
     return kCGLNoError;
 }
 
@@ -386,6 +562,7 @@ CGLError CGLCreateContext(CGLPixelFormatObj pixelFormat, CGLContextObj share, CG
     context->egl_context = egl_context;
     context->egl_surface = NULL;
     context->swap_interval = 1;
+    context->refresh_millihertz = 0;
 
     *resultp = context;
 
@@ -448,7 +625,20 @@ CGLError CGLUnlockContext(CGLContextObj context) {
 }
 
 CGLError CGLFlushDrawable(CGLContextObj context) {
-    eglSwapBuffers(display,context->egl_surface);
+    if (!context)
+        return kCGLBadContext;
+
+    EGLSurface surface = context->egl_surface;
+    if (surface == EGL_NO_SURFACE || surface == NULL)
+        return kCGLNoError;
+
+    // A surface that was destroyed since it was attached has nothing to show.
+    struct _CGLWindow *window = liveWindowForSurface(surface);
+    if (window != NULL && window->destroyed)
+        return kCGLNoError;
+
+    eglSwapBuffers(display, surface);
+    postWindowDidSwap(surface);
     return kCGLNoError;
 }
 

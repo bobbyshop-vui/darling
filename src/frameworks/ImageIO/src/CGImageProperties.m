@@ -38,6 +38,16 @@ const CFStringRef kCGImagePropertyIPTCDictionary = CFSTR("{IPTC}");
 const CFStringRef kCGImagePropertyIPTCKeywords = CFSTR("Keywords");
 
 const CFStringRef kCGImagePropertyHasAlpha = CFSTR("HasAlpha");
+
+// The image description keys of a source: the colour model the pixels are in, the bits per
+// component, and where the image sits in an EXIF or WebP container.
+const CFStringRef kCGImagePropertyColorModel = CFSTR("ColorModel");
+const CFStringRef kCGImagePropertyColorModelRGB = CFSTR("RGB");
+const CFStringRef kCGImagePropertyDepth = CFSTR("Depth");
+const CFStringRef kCGImagePropertyExifPixelXDimension = CFSTR("PixelXDimension");
+const CFStringRef kCGImagePropertyExifPixelYDimension = CFSTR("PixelYDimension");
+const CFStringRef kCGImagePropertyTIFFResolutionUnit = CFSTR("ResolutionUnit");
+const CFStringRef kCGImagePropertyWebPDictionary = CFSTR("{WebP}");
 const CFStringRef kCGImagePropertyProfileName = CFSTR("ProfileName"); // guessed value
 
 const CFStringRef kCGImagePropertyAPNGDelayTime = CFSTR("APNGDelayTime"); // ditto

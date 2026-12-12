@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include <CoreServices/FileManager.h>
+#include <CarbonCore/Folders.h>
 #include "MacFileAttributes.h"
 #include <array>
 #include <cstddef>
@@ -359,32 +360,17 @@ OSErr FSGetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap infoBits, FSCatalog
 	return noErr;
 }
 
+// Sets the catalog fields this platform can hold: the POSIX permissions directly, and
+// the Finder info, which has no Linux equivalent, in an extended attribute.
 OSErr FSSetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo)
 {
-	std::string path;
-
 	// QUIRK: a NULL catalogInfo with a non-empty whichInfo fails with errFSMissingCatInfo.
 	// Not documented. Evidence: black-box observation on macOS 27.0.1 (tier 2),
 	// vd-upstream/mac-probes/v122-rescreate-probe.c.
 	// Test: tests/src/file_manager_create_res_file.c
 	if (!catalogInfo && whichInfo != 0)
 		return errFSMissingCatInfo;
-	if (!FSRefMakePath(ref, path))
-		return fnfErr;
-
-	// Only the POSIX permissions are applied; other catalog fields have no Linux equivalent here.
-	if (catalogInfo && (whichInfo & kFSCatInfoPermissions))
-	{
-		if (::chmod(path.c_str(), catalogInfo->permissions.mode & 07777) != 0)
-			return makeOSStatus(errno);
-	}
-
-	return noErr;
-}
-
-OSErr FSSetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo)
-{
-	if (!ref || (whichInfo && !catalogInfo))
+	if (!ref)
 		return paramErr;
 	if (whichInfo & ~finderInfoBits)
 		return unimpErr;
@@ -394,24 +380,39 @@ OSErr FSSetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap whichInfo, const FS
 	std::string path;
 	if (!FSRefMakePath(ref, path))
 		return fnfErr;
-	int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-	if (fd < 0)
-		return Darling::macFileError(errno);
 
-	FinderInfo current{};
-	int error = readFinderInfo(fd, current);
-	if (!error) {
-		FinderInfo updated = current;
-		if (whichInfo & kFSCatInfoFinderInfo)
-			std::memcpy(updated.data(), catalogInfo->finderInfo, sizeof(catalogInfo->finderInfo));
-		if (whichInfo & kFSCatInfoFinderXInfo)
-			std::memcpy(updated.data() + sizeof(catalogInfo->finderInfo), catalogInfo->extFinderInfo, sizeof(catalogInfo->extFinderInfo));
-		if (updated != current && fsetxattr(fd, Darling::finderInfoAttribute, updated.data(), updated.size(), 0, 0) != 0)
-			error = errno;
+	if (whichInfo & kFSCatInfoPermissions)
+	{
+		if (::chmod(path.c_str(), catalogInfo->permissions.mode & 07777) != 0)
+			return makeOSStatus(errno);
 	}
-	close(fd);
-	return Darling::macFileError(error);
+
+	if (whichInfo & finderInfoBits)
+	{
+		int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+		if (fd < 0)
+			return Darling::macFileError(errno);
+
+		FinderInfo current{};
+		int error = readFinderInfo(fd, current);
+		if (!error)
+		{
+			FinderInfo updated = current;
+			if (whichInfo & kFSCatInfoFinderInfo)
+				std::memcpy(updated.data(), catalogInfo->finderInfo, sizeof(catalogInfo->finderInfo));
+			if (whichInfo & kFSCatInfoFinderXInfo)
+				std::memcpy(updated.data() + sizeof(catalogInfo->finderInfo), catalogInfo->extFinderInfo, sizeof(catalogInfo->extFinderInfo));
+			if (updated != current && fsetxattr(fd, Darling::finderInfoAttribute, updated.data(), updated.size(), 0, 0) != 0)
+				error = errno;
+		}
+		close(fd);
+		if (error)
+			return Darling::macFileError(error);
+	}
+
+	return noErr;
 }
+
 
 bool hasgid(gid_t gid)
 {

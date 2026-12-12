@@ -21,6 +21,7 @@
 #import <Foundation/NSMutableDictionary.h>
 #import <Foundation/NSProgress.h>
 #import <Foundation/NSValue.h>
+#import <darling-stub-forwarding.h>
 
 static NSMutableDictionary *NSFontAssetRequestProgresses;
 

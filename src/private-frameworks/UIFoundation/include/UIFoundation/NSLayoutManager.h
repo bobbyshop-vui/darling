@@ -19,7 +19,11 @@
 
 #include <Foundation/Foundation.h>
 
-@interface NSLayoutManager : NSObject
+@interface NSLayoutManager : NSObject {
+    // The text storage the manager lays out. AppKit's text view sets it; the legacy
+    // AppKit-side layout manager classes reach it as their own ivar.
+    id _textStorage;
+}
 
 - (NSUInteger)glyphIndexForCharacterAtIndex:(NSUInteger)charIndex;
 

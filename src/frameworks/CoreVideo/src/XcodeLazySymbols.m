@@ -159,55 +159,9 @@ static CVReturn cvCreatePixelBuffer(size_t width, size_t height, OSType pixelFor
 	return kCVReturnSuccess;
 }
 
-CV_EXPORT CVReturn CVDisplayLinkCreateWithCGDisplays(CGDirectDisplayID *displayArray, CFIndex count, CVDisplayLinkRef *displayLinkOut)
-{
-	if (displayLinkOut)
-		*displayLinkOut = NULL;
-	if (!displayLinkOut || !displayArray || count <= 0)
-		return kCVReturnInvalidArgument;
 
-	NSMutableArray *displays = [NSMutableArray arrayWithCapacity:(NSUInteger)count];
-	for (CFIndex i = 0; i < count; ++i)
-		[displays addObject:[NSNumber numberWithUnsignedInt:displayArray[i]]];
-	NSMutableDictionary *displayLink = [[NSMutableDictionary alloc] init];
-	if (!displayLink)
-		return kCVReturnAllocationFailed;
-	[displayLink setObject:displays forKey:(NSString *)kLazyCVDisplayLinkDisplaysKey];
-	[displayLink setObject:[NSNumber numberWithBool:NO] forKey:(NSString *)kLazyCVDisplayLinkPausedKey];
-	*displayLinkOut = (CVDisplayLinkRef)displayLink;
-	return kCVReturnSuccess;
-}
 
-CV_EXPORT CVReturn CVDisplayLinkSetCurrentCGDisplay(CVDisplayLinkRef displayLink, CGDirectDisplayID displayID)
-{
-	if (!displayLink)
-		return kCVReturnInvalidArgument;
-	if (displayID == kCGNullDirectDisplay)
-		return kCVReturnInvalidDisplay;
-	NSMutableDictionary *state = (NSMutableDictionary *)displayLink;
-	[state setObject:@[[NSNumber numberWithUnsignedInt:displayID]] forKey:(NSString *)kLazyCVDisplayLinkDisplaysKey];
-	return kCVReturnSuccess;
-}
 
-CV_EXPORT CVReturn CVDisplayLinkSetOutputHandler(CVDisplayLinkRef displayLink, CVDisplayLinkOutputHandler handler)
-{
-	if (!displayLink || !handler)
-		return kCVReturnInvalidArgument;
-	NSMutableDictionary *state = (NSMutableDictionary *)displayLink;
-	id copiedHandler = [handler copy];
-	if (!copiedHandler)
-		return kCVReturnAllocationFailed;
-	[state setObject:[copiedHandler autorelease] forKey:(NSString *)kLazyCVDisplayLinkOutputHandlerKey];
-	return kCVReturnSuccess;
-}
-
-CV_EXPORT void CVDisplayLinkSetPaused(CVDisplayLinkRef displayLink, Boolean paused)
-{
-	if (!displayLink)
-		return;
-	NSMutableDictionary *state = (NSMutableDictionary *)displayLink;
-	[state setObject:[NSNumber numberWithBool:paused] forKey:(NSString *)kLazyCVDisplayLinkPausedKey];
-}
 
 CV_EXPORT CVReturn CVMetalTextureCacheCreate(CFAllocatorRef allocator, CFDictionaryRef cacheAttributes,
 											 id<MTLDevice> metalDevice, CFDictionaryRef textureAttributes,
@@ -240,11 +194,6 @@ CV_EXPORT CVReturn CVMetalTextureCacheCreateTextureFromImage(CFAllocatorRef allo
 	return textureOut ? kCVReturnError : kCVReturnInvalidArgument;
 }
 
-CV_EXPORT void CVMetalTextureCacheFlush(void *textureCache, CVOptionFlags options)
-{
-	(void)textureCache;
-	(void)options;
-}
 
 CV_EXPORT id<MTLTexture> CVMetalTextureGetTexture(CVMetalTextureRef image)
 {

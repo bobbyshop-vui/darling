@@ -25,6 +25,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <limits.h>
 #include <unistd.h>
+#include <sys/mount.h>
 #include <sys/stat.h>
 #include <sqlite3.h>
 #import <Foundation/Foundation.h>
@@ -365,10 +366,33 @@ static NSString* const kDirectoryTypeHandlerQuery = @"select path, bundle.bundle
 // candidate for a folder, and one claiming public.folder none for a volume (tests/volumes.md).
 static NSString* copyApplicationForDirectoryType(NSString* type, LSRolesMask inRoleMask)
 {
+	NSString* roles = roleSQLArray(inRoleMask);
+	NSString* filter = roles != nil ? [NSString stringWithFormat:@" and AD.rank in (%@)", roles] : @"";
+	return [NSString stringWithFormat:kDirectoryTypeHandlerQuery, filter];
+}
+
+// The type a directory is looked up by: a mount point is a volume, anything else a folder.
+static NSString* directoryTypeForPath(NSString* path)
+{
+	struct statfs here, above;
+
+	if (![path isEqualToString:@"/"] && statfs([path fileSystemRepresentation], &here) == 0 &&
+		statfs([[path stringByDeletingLastPathComponent] fileSystemRepresentation], &above) == 0 &&
+		(here.f_fsid.val[0] != above.f_fsid.val[0] || here.f_fsid.val[1] != above.f_fsid.val[1]))
+		return @"public.volume";
+
+	return @"public.folder";
+}
+
+// The application that handles a URL: for a file, the application claiming the type of a
+// directory or the extension of a file; for anything else, the handler of its scheme.
+OSStatus LSGetApplicationForURL(CFURLRef inURL, LSRolesMask inRoleMask, FSRef* outAppRef, CFURLRef* outAppURL)
+{
 	if (outAppURL)
 		*outAppURL = NULL;
 	if (!inURL)
 		return paramErr;
+
 	if (![(NSURL*) inURL isFileURL])
 	{
 		CFStringRef scheme = CFURLCopyScheme(inURL);
@@ -381,6 +405,43 @@ static NSString* copyApplicationForDirectoryType(NSString* type, LSRolesMask inR
 		OSStatus status = LSFindApplicationForInfo(kLSUnknownCreator, handler, NULL, outAppRef, outAppURL);
 		CFRelease(handler);
 		return status;
+	}
+
+	NSString* path = [(NSURL*) inURL path];
+	BOOL isDirectory = NO;
+	if ([[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory)
+	{
+		NSString* query = copyApplicationForDirectoryType(directoryTypeForPath(path), inRoleMask);
+		__block NSString* applicationPath = nil;
+		FMDatabaseQueue* dq = getDatabaseQueue();
+		if (dq == nil)
+			return kLSApplicationNotFoundErr;
+
+		[dq inDatabase:^(FMDatabase* db) {
+			FMResultSet* rs = [db executeQuery:query, path, path, path];
+			while ([rs next])
+			{
+				NSString* candidate = [rs stringForColumn:@"path"];
+				if (bundleIsPresent(candidate))
+				{
+					applicationPath = [candidate retain];
+					break;
+				}
+			}
+			[rs close];
+		}];
+		if (applicationPath == nil)
+			return kLSApplicationNotFoundErr;
+
+		if (outAppRef != NULL && FSPathMakeRef((const UInt8*) [applicationPath fileSystemRepresentation], outAppRef, NULL) != noErr)
+		{
+			[applicationPath release];
+			return kLSApplicationNotFoundErr;
+		}
+		if (outAppURL != NULL)
+			*outAppURL = (CFURLRef) [[NSURL alloc] initFileURLWithPath:applicationPath isDirectory:YES];
+		[applicationPath release];
+		return noErr;
 	}
 
 	NSString* extension = [(NSURL*) inURL pathExtension];
@@ -439,12 +500,7 @@ CFArrayRef LSCopyAllHandlersForURLScheme(CFStringRef inURLScheme)
 	return result;
 }
 
-CFArrayRef LSCopyAllRoleHandlersForContentType(CFStringRef inContentType, LSRolesMask inRole)
-{
-	puts("LSCopyAllRoleHandlersForContentType STUB");
-	// NULL is a safe assumption to fall back on in the stub, since it means none were found.
-	return NULL;
-}
+
 
 // The user's choice of default handlers is kept in the LaunchServices
 // preferences as an "LSHandlers" array. Each entry names either a URL
@@ -646,4 +702,102 @@ OSStatus LSSetDefaultHandlerForURLScheme(CFStringRef inURLScheme, CFStringRef in
 			kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 	return CFPreferencesSynchronize(urlHandlerPreferences, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
 		? noErr : kLSUnknownErr;
+}
+
+// The applications declaring a content type, most preferred first: the applications the
+// database lists for the type, in kHandlerOrderSQL order.
+static NSArray* copyApplicationPathsForContentType(CFStringRef inContentType, LSRolesMask inRole)
+{
+	if (inContentType == NULL || CFGetTypeID(inContentType) != CFStringGetTypeID())
+		return nil;
+
+	NSString* roles = roleSQLArray(inRole);
+	NSString* roleFilter = roles != nil ? [NSString stringWithFormat:@" and AD.rank in (%@)", roles] : @"";
+	NSString* query = [NSString stringWithFormat:
+		@"select path, bundle.bundle_id from bundle INNER JOIN app_doc AD on AD.bundle=bundle.id"
+		@" WHERE bundle.package_type='APPL' and EXISTS (SELECT * FROM app_doc_uti AU WHERE AU.doc=AD.id"
+		@" AND AU.uti = ? COLLATE NOCASE)%@%@", roleFilter, kHandlerOrderSQL];
+
+	NSMutableArray* paths = [NSMutableArray array];
+	FMDatabaseQueue* dq = getDatabaseQueue();
+	if (dq == nil)
+		return nil;
+
+	[dq inDatabase:^(FMDatabase* db) {
+		FMResultSet* rs = [db executeQuery:query, (NSString*) inContentType];
+		while ([rs next])
+		{
+			NSString* path = [rs stringForColumn:@"path"];
+			if (bundleIsPresent(path))
+				[paths addObject:path];
+		}
+		[rs close];
+	}];
+
+	return paths;
+}
+
+CFArrayRef LSCopyAllRoleHandlersForContentType(CFStringRef inContentType, LSRolesMask inRole)
+{
+	NSArray* paths = copyApplicationPathsForContentType(inContentType, inRole);
+	if (paths == nil || [paths count] == 0)
+		return NULL;
+
+	CFMutableArrayRef handlers = CFArrayCreateMutable(NULL, (CFIndex) [paths count], &kCFTypeArrayCallBacks);
+	for (NSString* path in paths)
+	{
+		CFBundleRef bundle = CFBundleCreate(NULL, (CFURLRef) [NSURL fileURLWithPath:path]);
+		CFStringRef identifier = bundle != NULL ? CFBundleGetIdentifier(bundle) : NULL;
+		if (identifier != NULL)
+			CFArrayAppendValue(handlers, identifier);
+		if (bundle != NULL)
+			CFRelease(bundle);
+	}
+
+	if (CFArrayGetCount(handlers) == 0)
+	{
+		CFRelease(handlers);
+		return NULL;
+	}
+	return handlers;
+}
+
+OSStatus LSSetDefaultRoleHandlerForContentType(CFStringRef inContentType, LSRolesMask inRole, CFStringRef inHandlerBundleID)
+{
+	if (inContentType == NULL || CFGetTypeID(inContentType) != CFStringGetTypeID() ||
+		inHandlerBundleID == NULL || CFGetTypeID(inHandlerBundleID) != CFStringGetTypeID() ||
+		CFStringGetLength(inContentType) == 0 || CFStringGetLength(inHandlerBundleID) == 0)
+		return paramErr;
+
+	CFStringRef roleKeys[4];
+	CFIndex roleKeyCount = roleKeysForMask(inRole, roleKeys);
+	if (roleKeyCount == 0)
+	{
+		roleKeys[roleKeyCount++] = kLSHandlerRoleAllKey;
+	}
+	return setUserHandler(kLSHandlerContentTypeKey, inContentType, roleKeys, roleKeyCount, inHandlerBundleID);
+}
+
+CFStringRef LSCopyDefaultRoleHandlerForContentType(CFStringRef inContentType, LSRolesMask inRole)
+{
+	if (inContentType == NULL || CFGetTypeID(inContentType) != CFStringGetTypeID())
+		return NULL;
+
+	// A handler the user picked wins over the applications' declarations.
+	CFStringRef roleKeys[4];
+	CFIndex roleKeyCount = roleKeysForMask(inRole, roleKeys);
+	if (roleKeyCount > 0)
+	{
+		roleKeys[roleKeyCount++] = kLSHandlerRoleAllKey;
+		CFStringRef chosen = copyUserHandler(kLSHandlerContentTypeKey, inContentType, roleKeys, roleKeyCount);
+		if (chosen != NULL)
+			return chosen;
+	}
+
+	CFArrayRef handlers = LSCopyAllRoleHandlersForContentType(inContentType, inRole);
+	if (handlers == NULL)
+		return NULL;
+	CFStringRef first = (CFStringRef) CFRetain(CFArrayGetValueAtIndex(handlers, 0));
+	CFRelease(handlers);
+	return first;
 }

@@ -20,6 +20,20 @@
 #include <Foundation/Foundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 
+#include <stdint.h>
+
+// The pixel format of an image: the order and the size of its components. The values are the
+// ones macOS reports for these formats.
+typedef int32_t CIFormat;
+
+extern const CIFormat kCIFormatARGB8;
+extern const CIFormat kCIFormatRGBA8;
+extern const CIFormat kCIFormatBGRA8;
+extern const CIFormat kCIFormatABGR8;
+extern const CIFormat kCIFormatRGBAh;
+extern const CIFormat kCIFormatRGBA16;
+extern const CIFormat kCIFormatRGBAf;
+
 @interface CIImage : NSObject <NSCopying> {
     CGImageRef _cgImage;
 }

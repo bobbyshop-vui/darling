@@ -27,8 +27,4 @@ CIRAWFilterOption const kCIActiveKeys = @"activeKeys";
 NSString *const kCIAttributeTypeCount = @"CIAttributeTypeCount";
 NSString *const kCIAttributeTypeInteger = @"CIAttributeTypeInteger";
 
-/* kCIFormatRGBA8 is a CIFormat (int32_t) value in real CoreImage, not an object;
-   no header in this tree declares it, so define it as a plain int. */
-int kCIFormatRGBA8 = 0;
-
 NSString *const kCIImageColorSpace = @"kCIImageColorSpace";
