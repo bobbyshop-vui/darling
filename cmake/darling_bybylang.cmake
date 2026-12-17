@@ -1,15 +1,15 @@
 # Builds a Darling library whose implementation is written in bybylang (a Nim-based DSL).
 #
-# The compiler is C: tools/bybylang/bybylang.c is built with the host C compiler and run on
-# the .bybylang source to produce C, which Darling's own toolchain compiles exactly like any
-# other C source. Nothing is downloaded and no extra toolchain is needed — the build requires
-# no Nim at all. The compiler carries the MIT licence of the BybyLang project; see
-# tools/bybylang/VENDORED.md for where it comes from.
+# The compiler is C: tools/bybylang/bybylang.c, an ordinary host executable built the way
+# src/buildtools builds its generators. Nothing is downloaded and no extra toolchain is
+# needed — the build requires no Nim at all. The compiler carries the MIT licence of the
+# BybyLang project; see tools/bybylang/VENDORED.md for where it comes from.
 #
 # A bybylang program becomes a Darling shared library in three steps:
 #
-#   1. bybylang turns the .bybylang source into C, at configure time, so the list of files to
-#      compile exists before the target is declared.
+#   1. bybylang turns the .bybylang source into C. That is a build rule: it runs
+#      bybylang-compiler over the source and re-runs when either the compiler or the source
+#      changes. Nothing about the bybylang pipeline runs at configure time.
 #   2. Darling's toolchain compiles that C and links the library, exactly as for a C source.
 #   3. The library is installed under the requested path.
 #
@@ -23,27 +23,8 @@ if (NOT EXISTS "${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c")
 		"bybylang: the compiler source is missing at ${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c.")
 endif ()
 
-# Re-run configure when the compiler itself changes.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-	"${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c")
-
-set(DARLING_BYBYLANG_COMPILER "${CMAKE_BINARY_DIR}/bybylang-tools/bybylang" CACHE FILEPATH
-	"The bybylang compiler the build uses")
-get_filename_component(_byby_compiler_dir "${DARLING_BYBYLANG_COMPILER}" DIRECTORY)
-file(MAKE_DIRECTORY "${_byby_compiler_dir}")
-if (NOT EXISTS "${DARLING_BYBYLANG_COMPILER}"
-		OR "${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c" IS_NEWER_THAN "${DARLING_BYBYLANG_COMPILER}")
-	execute_process(
-		COMMAND "${CMAKE_C_COMPILER}" -O2 -o "${DARLING_BYBYLANG_COMPILER}"
-			"${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c"
-		RESULT_VARIABLE _byby_result
-		OUTPUT_VARIABLE _byby_output
-		ERROR_VARIABLE _byby_output)
-	if (NOT _byby_result EQUAL 0)
-		message(FATAL_ERROR "bybylang: building the in-tree compiler failed.\n${_byby_output}")
-	endif ()
-endif ()
-message(STATUS "bybylang: ${DARLING_BYBYLANG_COMPILER}")
+# The compiler itself: a host executable, built at build time and never installed.
+add_executable(bybylang-compiler "${DARLING_BYBYLANG_SOURCE_DIR}/bybylang.c")
 
 # Everything the generated C resolves its includes through.
 set(_byby_include_opts "")
@@ -70,25 +51,17 @@ macro(darling_bybylang_library name)
 	get_filename_component(_stem "${_b_SOURCE}" NAME_WE)
 	set(_gen "${CMAKE_CURRENT_BINARY_DIR}/bybylang-${name}")
 	set(_byby_out "${_gen}/${_stem}.c")
+	set(_byby_src "${CMAKE_CURRENT_SOURCE_DIR}/${_b_SOURCE}")
 
-	# 1. bybylang -> C, at configure time so the file list exists before the target.
-	file(MAKE_DIRECTORY "${_gen}")
-	execute_process(
-		COMMAND "${DARLING_BYBYLANG_COMPILER}" "${CMAKE_CURRENT_SOURCE_DIR}/${_b_SOURCE}"
-			-o "${_byby_out}"
-		WORKING_DIRECTORY "${_gen}"
-		RESULT_VARIABLE _byby_result
-		OUTPUT_VARIABLE _byby_output
-		ERROR_VARIABLE _byby_output)
-	if (NOT EXISTS "${_byby_out}")
-		message(FATAL_ERROR
-			"bybylang: ${_b_SOURCE} produced no C (compiler exit ${_byby_result}):\n${_byby_output}")
-	endif ()
-
-	file(GLOB _byby_c "${_gen}/*.c")
-	if (NOT _byby_c)
-		message(FATAL_ERROR "bybylang: no C was generated for ${_b_SOURCE}")
-	endif ()
+	# 1. bybylang -> C, as a build rule. The output name is fixed, so nothing has to be
+	#    probed at configure time, and editing either input rebuilds the file.
+	add_custom_command(
+		OUTPUT "${_byby_out}"
+		COMMAND "${CMAKE_COMMAND}" -E make_directory "${_gen}"
+		COMMAND $<TARGET_FILE:bybylang-compiler> "${_byby_src}" -o "${_byby_out}"
+		DEPENDS bybylang-compiler "${_byby_src}"
+		COMMENT "bybylang: ${_b_SOURCE}"
+		VERBATIM)
 
 	# 2. The generated C, compiled for the Darwin target and linked by the tree's own toolchain.
 	#
@@ -96,34 +69,27 @@ macro(darling_bybylang_library name)
 	# below expects, so this does not go through add_darling_library(), which builds every
 	# configured slice.
 	set(_sdk "${CMAKE_SOURCE_DIR}/${DARLING_SDK_RELATIVE_PATH}")
-	set(_byby_objs "")
-	set(_byby_index 0)
-	foreach (_byby_c_file IN LISTS _byby_c)
-		get_filename_component(_byby_c_name "${_byby_c_file}" NAME_WE)
-		# The index keeps two generated files that share a stem from colliding once the
-		# extension is gone (the rule above globs every .c in the directory).
-		math(EXPR _byby_index "${_byby_index} + 1")
-		set(_byby_o "${_gen}/obj/${_byby_index}-${_byby_c_name}.o")
-		add_custom_command(
-			OUTPUT "${_byby_o}"
-			COMMAND "${CMAKE_COMMAND}" -E make_directory "${_gen}/obj"
-			COMMAND "${CMAKE_C_COMPILER}" -target x86_64-apple-darwin20 -isysroot "${_sdk}"
-				-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-availability
-				-Wno-expansion-to-defined -Wno-elaborated-enum-base -Wno-undef-prefix
-				-I "${_gen}" ${_byby_include_opts}
-				-c "${_byby_c_file}" -o "${_byby_o}"
-			DEPENDS "${_byby_c_file}"
-			COMMENT "bybylang: ${_byby_c_name}.c")
-		list(APPEND _byby_objs "${_byby_o}")
-	endforeach ()
+	set(_byby_o "${_gen}/obj/${_stem}.o")
+	add_custom_command(
+		OUTPUT "${_byby_o}"
+		COMMAND "${CMAKE_COMMAND}" -E make_directory "${_gen}/obj"
+		COMMAND "${CMAKE_C_COMPILER}" -target x86_64-apple-darwin20 -isysroot "${_sdk}"
+			-Wno-nullability-completeness -Wno-deprecated-declarations -Wno-availability
+			-Wno-expansion-to-defined -Wno-elaborated-enum-base -Wno-undef-prefix
+			-I "${_gen}" ${_byby_include_opts}
+			-c "${_byby_out}" -o "${_byby_o}"
+		DEPENDS "${_byby_out}"
+		COMMENT "bybylang: ${_stem}.c"
+		VERBATIM)
+	set_source_files_properties("${_byby_o}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 
 	set(_byby_install_name "/usr/lib/lib${name}.dylib")
 	if (_b_INSTALL_NAME)
 		set(_byby_install_name "${_b_INSTALL_NAME}")
 	endif ()
 
-	add_library(${name} SHARED ${_byby_objs})
-	# The inputs are objects the rules above produce, so no source names the language.
+	add_library(${name} SHARED "${_byby_o}")
+	# The input is an object the rules above produce, so no source names the language.
 	set_target_properties(${name} PROPERTIES
 		SUFFIX ".dylib"
 		PREFIX "lib"
