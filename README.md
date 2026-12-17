@@ -72,6 +72,15 @@ For a list of community packages, see the [Community Packages](https://docs.darl
 
 For build instructions, visit [Darling Docs](https://docs.darlinghq.org/build-instructions.html).
 
+### Bybylang components need Nim
+
+Some libraries are written in bybylang, a Nim-based DSL whose compiler is vendored under
+`tools/bybylang/compiler`, and the bybylang components are part of every build: there is no switch
+to disable them. Configure therefore needs a system Nim 2.0.0 or newer — install Nim
+(<https://nim-lang.org/install.html>) or pass `-DDARLING_NIM=<path>`; without one, configure stops
+and names the missing tool. Nim is a build-time tool only and is not installed into the Darling
+prefix.
+
 ### Swift toolchain (Combine.framework and the other Swift overlays)
 
 `Combine.framework` and the other Swift SDK overlays (`libswiftFoundation`, `libswiftDispatch`, CryptoKit and more) are built from the `src/external/swift` submodule with a Linux Swift toolchain. Without one, CMake configures with a warning, skips all of them, and the install has no `/System/Library/Frameworks/Combine.framework`: applications that link Combine then fail to start with `Library not loaded: /System/Library/Frameworks/Combine.framework/Versions/A/Combine`.

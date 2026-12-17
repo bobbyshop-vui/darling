@@ -6,7 +6,9 @@
 # prerequisite: configure looks for the `nim` executable on PATH (or DARLING_NIM) and
 # stops with a clear error when it is missing, instead of fetching a toolchain.
 #
-#   cmake -DDARLING_BYBYLANG=ON ...     # build the bybylang components (needs system Nim)
+# The bybylang components are part of every build: there is no switch to disable them, because
+# Network.framework's endpoint parser is built this way too. A system Nim is therefore a build
+# prerequisite, like the C toolchain itself.
 #
 # A bybylang program becomes a Darling shared library in three steps:
 #
@@ -26,13 +28,6 @@
 # The generated C is produced at configure time: its file names come from Nim's nimcache, so the
 # list has to exist before the target is declared.
 
-option(DARLING_BYBYLANG "Build the bybylang components (needs a system Nim)" ON)
-
-if (NOT DARLING_BYBYLANG)
-	message(STATUS "bybylang: off, only the C implementations are built")
-	return()
-endif ()
-
 # Nim is a host prerequisite: take DARLING_NIM when given, else the `nim` on PATH.
 # There is deliberately no download fallback; the error names the missing tool so the
 # packager/user installs it (see the OS install docs) instead of the build fetching one.
@@ -44,7 +39,27 @@ endif ()
 if (NOT DARLING_NIM)
 	message(FATAL_ERROR
 		"bybylang: Nim was not found. Install Nim (https://nim-lang.org/install.html) "
-		"or pass -DDARLING_NIM=/path/to/nim, or configure with -DDARLING_BYBYLANG=OFF.")
+		"or pass -DDARLING_NIM=/path/to/nim.")
+endif ()
+
+# The vendored compiler is a Nim 2.0.0-or-newer program; check the version that is actually there.
+set(_byby_nim_ok FALSE)
+execute_process(COMMAND "${DARLING_NIM}" --version
+	OUTPUT_VARIABLE _byby_nim_version_output
+	ERROR_VARIABLE _byby_nim_version_error
+	RESULT_VARIABLE _byby_nim_version_result
+	OUTPUT_STRIP_TRAILING_WHITESPACE)
+if (_byby_nim_version_result EQUAL 0 AND
+		_byby_nim_version_output MATCHES "Nim Compiler Version ([0-9]+\\.[0-9]+\\.[0-9]+)")
+	if (NOT CMAKE_MATCH_1 VERSION_LESS "2.0.0")
+		set(_byby_nim_ok TRUE)
+	endif ()
+endif ()
+if (NOT _byby_nim_ok)
+	message(FATAL_ERROR
+		"bybylang: Nim 2.0.0 or newer is required, but '${DARLING_NIM}' reports "
+		"'${_byby_nim_version_output}'. Install Nim (https://nim-lang.org/install.html) "
+		"or pass -DDARLING_NIM=/path/to/nim.")
 endif ()
 set(DARLING_NIM "${DARLING_NIM}" CACHE FILEPATH "The Nim the build uses" FORCE)
 
