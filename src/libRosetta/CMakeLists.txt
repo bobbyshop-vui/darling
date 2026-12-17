@@ -20,8 +20,7 @@ if (DARLING_BYBYLANG)
 	darling_bybylang_library(RosettaByby
 		SOURCE rosetta.bybylang
 		INSTALL_NAME "/usr/lib/libRosettaByby.dylib"
-		LIBRARIES system Foundation Metal MetalPerformanceShaders
-			# the availability check the generated code calls
+		LIBRARIES system Foundation
 			clang_rt_osx
 		INSTALL libexec/darling/usr/lib)
 endif ()
