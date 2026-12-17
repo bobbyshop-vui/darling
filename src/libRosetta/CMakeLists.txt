@@ -12,8 +12,8 @@ make_fat(Rosetta)
 install(TARGETS Rosetta DESTINATION libexec/darling/usr/lib)
 
 # The same API, written in bybylang. It is a variant next to the C library rather than a
-# replacement: it carries the Nim runtime with it (see cmake/darling_bybylang.cmake, which needs
-# a system Nim and offers no switch to turn the bybylang components off).
+# replacement: cmake/darling_bybylang.cmake builds it with the in-tree bybylang compiler, and
+# there is no switch to turn the bybylang components off.
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
 darling_bybylang_library(RosettaByby
