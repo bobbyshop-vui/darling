@@ -3,6 +3,16 @@
 Submodules under `src/external` carry their own licences, as noted within each of them. Material
 that is part of this repository itself and not under the GNU GPL 3.0 is listed here.
 
+## BybyLang compiler, `tools/bybylang/compiler`
+
+- Source: <https://github.com/bobbyshop-vui/bybylang>, version 3.33.0, commit
+  `4d4984dab27ccbb83a253d88a2d6f9a8d5a89107`.
+- Licence: MIT (`tools/bybylang/compiler/LICENSE`), copyright (c) 2026 あきらすめらぎ（Bobby）.
+- Use: Nim compiles this host compiler during the build; it turns the bybylang sources
+  (`src/libRosetta/rosetta.bybylang`, `src/libspindump/spindump.bybylang`) into C that Darling's
+  own toolchain compiles into the libraries. The snapshot keeps the language front end only: the
+  GPU backends, their kernel and shader sources, and the session API were removed.
+
 ## Nimbus Sans (URW++ base 35 fonts), `src/fonts/nimbus-sans`
 
 - Copyright 2014 by (URW)++ Design & Development.
