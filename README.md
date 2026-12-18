@@ -72,13 +72,6 @@ For a list of community packages, see the [Community Packages](https://docs.darl
 
 For build instructions, visit [Darling Docs](https://docs.darlinghq.org/build-instructions.html).
 
-### Network.framework endpoint support
-
-Building `libnetwork` (re-exported by `Network.framework`) compiles its host-port parser from the vendored
-BybyLang source with the in-tree compiler `src/external/bybylang/bybylang.c`, an ordinary host executable that
-the build compiles at build time. Nothing is downloaded and no extra toolchain is needed: the build requires
-no Nim.
-
 ### Swift toolchain (Combine.framework and the other Swift overlays)
 
 `Combine.framework` and the other Swift SDK overlays (`libswiftFoundation`, `libswiftDispatch`, CryptoKit and more) are built from the `src/external/swift` submodule with a Linux Swift toolchain. Without one, CMake configures with a warning, skips all of them, and the install has no `/System/Library/Frameworks/Combine.framework`: applications that link Combine then fail to start with `Library not loaded: /System/Library/Frameworks/Combine.framework/Versions/A/Combine`.
